@@ -9,7 +9,7 @@ services:
     volumes:
       - ${HEJI_VAR:-/srv/heji/var}/config/npm/data:/data
       - ${HEJI_VAR:-/srv/heji/var}/config/npm/letsencrypt:/etc/letsencrypt
-      - ${HEJI_VAR:-/srv/heji/var}/logs/npm:/data/logs
+      - ${HEJI_CONFIG_DIR:-/srv/heji/var}/logs/npm:/data/logs
       - ${HEJI_VAR:-/srv/heji/var}/tls:/ssl:ro
   pgadmin:
     image: dpage/pgadmin4:latest
@@ -23,6 +23,6 @@ services:
       - "127.0.0.1:8090:80"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
-      - ${HEJI_VAR:-/srv/heji/var}/logs/pgadmin:/var/log/pgadmin
+      - ${HEJI_CONFIG_DIR:-/srv/heji/var}/logs/pgadmin:/var/log/pgadmin
 volumes:
   pgadmin_data:
