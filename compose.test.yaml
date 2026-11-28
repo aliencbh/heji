@@ -18,7 +18,7 @@ services:
       HEJI_TEST_PROJECT: isolated
       XDEBUG_MODE: coverage,develop
     volumes:
-      - ${HEJI_VAR:?}/logs:/srv/heji/storage/logs
+      - ${HEJI_CONFIG_DIR:?}/logs:/srv/heji/storage/logs
       - ${HEJI_VAR:?}/reports:/srv/heji/reports
     depends_on:
       db: {condition: service_healthy}
