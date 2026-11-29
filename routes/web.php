@@ -73,8 +73,8 @@ Route::domain('shop.laravel.demo')->group(function () use ($catalogRoutes, $deve
     Route::get('/', [ShopController::class, 'home']);
     Route::post('/cart', [ShopController::class, 'cart']);
     Route::post('/checkout', [ShopController::class, 'checkout'])->middleware('auth');
-    Route::get('/orders', [ShopController::class, 'orders'])->middleware(['auth', 'page:orders']);
-    Route::get('/orders/{id}', [ShopController::class, 'detail'])->whereNumber('id')->middleware(['auth', 'page:orders']);
+    Route::get('/orders', [ShopController::class, 'orders'])->middleware('auth');
+    Route::get('/orders/{id}', [ShopController::class, 'detail'])->whereNumber('id')->middleware('auth');
     Route::view('/admin', 'dashboard')->middleware('auth');
     Route::get('/admin/orders', [ShopController::class, 'orders'])->middleware(['auth', 'page:orders']);
     Route::post('/admin/orders/{id}', [ShopAdminOrderController::class, 'change'])->whereNumber('id')->middleware(['auth', 'page:orders.update']);
