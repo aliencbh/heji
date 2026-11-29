@@ -6,18 +6,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\{Str,Facades\DB};
 class ShopController {
 /**
- * 店铺首页
- * 显示商品列表、购物车和结账 nonce
- */
-    public function home(Request $r) {
-        $d=$r->validate(['search'=>'nullable|string|max:100']);
-        $items=DB::table('products')->where('active',true)->when(!empty($d['search']),fn($q)=>$q->where('name','ilike','%'.$d['search'].'%'))->orderBy('name')->paginate(24)->withQueryString();
-        $cart=$r->session()->get('cart',[]);
-        $nonce=$r->session()->get('checkout',Str::uuid()->toString()); $r->session()->put('checkout',$nonce);
-        $chosen=DB::table('products')->whereIn('id',array_keys($cart))->orderBy('name')->get();
-        return view('shop.shop',compact('items','cart','chosen','nonce'));
-    }
-/**
  * 添加商品到购物车
  * 更新数量或移除商品，限制最多 80 种
  */
@@ -28,6 +16,15 @@ class ShopController {
         abort_if(count($cart)>80,422,__('messages.cart_max_80'));
         $r->session()->put(['cart'=>$cart,'checkout'=>Str::uuid()->toString()]); return redirect('/#basket');
     }
+
+/**
+ * 改变订单状态
+ * 只能设置为已完成或已取消
+ */
+public function change(Request $r,int $id,Inventory $inventory) {
+$d=$r->validate(['status'=>'required|in:' . \App\Support\DbValues::COMPLETED . ',' . \App\Support\DbValues::CANCELLED]); $inventory->orderStatus($id,$d['status'],$r->user()->id); return back();
+}
+
 /**
  * 结账
  * 验证 nonce，创建订单，扣减库存，清空购物车
@@ -41,6 +38,7 @@ class ShopController {
         $id=$inventory->checkout($r->user()->id,$r->session()->get('cart',[]),$d['nonce']);
         $r->session()->forget(['cart','checkout']); return redirect('/orders/'.$id);
     }
+
 /**
  * 订单详情
  * 用户只能查看自己的订单，管理员可以查看所有
@@ -50,6 +48,20 @@ class ShopController {
         abort_unless($order->user_id===$r->user()->id || $r->user()->can('page','orders'),403);
         return view('shop.order',['order'=>$order,'items'=>DB::table('order_lines')->where('order_id',$id)->orderBy('id')->get()]);
     }
+
+/**
+ * 店铺首页
+ * 显示商品列表、购物车和结账 nonce
+ */
+    public function home(Request $r) {
+        $d=$r->validate(['search'=>'nullable|string|max:100']);
+        $items=DB::table('products')->where('active',true)->when(!empty($d['search']),fn($q)=>$q->where('name','ilike','%'.$d['search'].'%'))->orderBy('name')->paginate(24)->withQueryString();
+        $cart=$r->session()->get('cart',[]);
+        $nonce=$r->session()->get('checkout',Str::uuid()->toString()); $r->session()->put('checkout',$nonce);
+        $chosen=DB::table('products')->whereIn('id',array_keys($cart))->orderBy('name')->get();
+        return view('shop.shop',compact('items','cart','chosen','nonce'));
+    }
+
 /**
  * 订单列表
  * 用户查看自己的订单，管理员查看所有订单

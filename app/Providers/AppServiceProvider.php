@@ -19,4 +19,19 @@ class AppServiceProvider extends ServiceProvider {
             Limit::perMinute(6)->by('account:'.hash('sha256',strtolower(is_string($r->input('email'))?$r->input('email'):'').'|'.$r->ip()))
         ]);
     }
+	
+	protected function mapWebRoutes()
+{
+    Route::middleware('web')->group(base_path('routes/web.php'));
+
+    $host = request()->getHost();
+    
+    if ($host === 'shop.laravel.demo') {
+        Route::middleware('web')->group(base_path('routes/shop.php'));
+    } elseif ($host === 'stock.laravel.demo') {
+        Route::middleware('web')->group(base_path('routes/stock.php'));
+    } elseif ($host === 'recipe.laravel.demo') {
+        Route::middleware('web')->group(base_path('routes/recipe.php'));
+    }
+}
 }

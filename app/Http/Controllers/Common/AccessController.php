@@ -12,19 +12,7 @@ class AccessController {
  * 根据当前 URL 判断显示哪个表单
  */
     public function form(Request $r) { return view('common.access',['register'=>$r->is('register')]); }
-/**
- * 处理用户注册
- * 验证信息、创建账号、自动登录并跳转后台
- */
-    public function register(Request $r) {
-        if (is_string($r->input('email'))) $r->merge(['email'=>mb_strtolower($r->input('email'))]);
-        $d=$r->validate(['name'=>'required|string|max:100','email'=>'required|email|max:254|unique:users','password'=>['required','confirmed','max:72',Password::min(8)->letters()->numbers()]]);
-        if (strlen($d['password'])>72) throw ValidationException::withMessages(['password'=>__('messages.password_utf8_max')]);
-        $u=DB::transaction(fn()=>User::create(['name'=>$d['name'],'email'=>$d['email'],'password'=>Hash::make($d['password'])]));
-        Auth::login($u); $r->session()->regenerate();
-        Events::record('account.registered');
-        return redirect('/admin');
-    }
+
 /**
  * 处理用户登录
  * 验证邮箱密码、轮换会话、记录登录事件
@@ -39,6 +27,7 @@ class AccessController {
         $r->session()->regenerate(); Events::record('login.success');
         return redirect()->intended('/admin');
     }
+
 /**
  * 处理用户登出
  * 清除认证、销毁会话、记录登出事件
@@ -46,5 +35,19 @@ class AccessController {
     public function logout(Request $r) {
         Events::record('logout'); Auth::logout(); $r->session()->invalidate(); $r->session()->regenerateToken();
         return redirect('/login');
+    }
+
+/**
+ * 处理用户注册
+ * 验证信息、创建账号、自动登录并跳转后台
+ */
+    public function register(Request $r) {
+        if (is_string($r->input('email'))) $r->merge(['email'=>mb_strtolower($r->input('email'))]);
+        $d=$r->validate(['name'=>'required|string|max:100','email'=>'required|email|max:254|unique:users','password'=>['required','confirmed','max:72',Password::min(8)->letters()->numbers()]]);
+        if (strlen($d['password'])>72) throw ValidationException::withMessages(['password'=>__('messages.password_utf8_max')]);
+        $u=DB::transaction(fn()=>User::create(['name'=>$d['name'],'email'=>$d['email'],'password'=>Hash::make($d['password'])]));
+        Auth::login($u); $r->session()->regenerate();
+        Events::record('account.registered');
+        return redirect('/admin');
     }
 }
