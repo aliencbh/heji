@@ -3,7 +3,7 @@ namespace App\Support;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 class Grid {
-    public static function show(Request $request,$query,array $cols,string $title,array $options=[]) { fwrite(STDERR, "GRID_A\n");
+    public static function show(Request $request,$query,array $cols,string $title,array $options=[]) {
         $keys=array_keys($cols);
         $data=$request->validate([
             'sort'=>['nullable',Rule::in($keys)],'dir'=>'nullable|in:asc,desc','q'=>'sometimes|array:'.implode(',',$keys),
@@ -12,7 +12,7 @@ class Grid {
             'only'=>'nullable|string|max:18000|regex:/^\d+(,\d+)*$/','hide'=>'nullable|string|max:18000|regex:/^\d+(,\d+)*$/',
             'csv'=>'sometimes|in:1',
         ]);
-        fwrite(STDERR, "GRID_B\n"); foreach ($data['q']??[] as $key=>$term) {
+        foreach ($data['q']??[] as $key=>$term) {
             if ($term!==null) $query->whereRaw('CAST("'.$key.'" AS TEXT) ILIKE ?', ['%'.str_replace(['\\','%','_'],['\\\\','\\%','\\_'],$term).'%']);
         }
         foreach (['only'=>'whereIn','hide'=>'whereNotIn'] as $key=>$method) {
@@ -37,7 +37,7 @@ class Grid {
                 fclose($file);
             },'export-'.now()->format('Ymd-His').'.csv',['Content-Type'=>'text/csv; charset=UTF-8']);
         }
-        fwrite(STDERR, "GRID_C\n"); $rows=$query->paginate($data['per']??5)->withQueryString(); fwrite(STDERR, "GRID_D\n");
+        $rows=$query->paginate($data['per']??5)->withQueryString();
         return view('grid',compact('rows','cols','columns','title','options'));
     }
     public static function cell($value): string {

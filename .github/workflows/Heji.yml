@@ -96,7 +96,6 @@ jobs:
           composer dump-autoload --optimize
           cp .env.example .env.testing
           php artisan key:generate --env=testing --force
-          vendor/bin/phpunit --configuration phpunit.xml --filter test_developer_test_log_page_renders --testdox
           vendor/bin/phpunit --configuration phpunit.xml --stop-on-failure --testdox
           node --test tests/controls.test.cjs
           python tests/compose_images.py
