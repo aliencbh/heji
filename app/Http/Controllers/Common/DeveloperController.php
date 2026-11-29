@@ -32,7 +32,7 @@ class DeveloperController {
  * 支持按来源筛选
  */
     public function logs(Request $r,string $type) { fwrite(STDERR, "LOG_A\n");
-        $category=$type==='tests'?\App\Support\DbValues::TEST:\App\Support\DbValues::ERROR; fwrite(STDERR, "LOG_A1\n");
+        $category=$type==='tests'?"\u{6D4B}\u{8BD5}":"\u{9519}\u{8BEF}"; fwrite(STDERR, "LOG_A1\n");
         $q=DB::table('log_entries'); fwrite(STDERR, "LOG_A2\n"); $q=$q->where('category',$category); fwrite(STDERR, "LOG_A3\n");
         $scope=$r->query('scope'); fwrite(STDERR, "LOG_B\n");
         if ($scope !== null) {
