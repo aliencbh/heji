@@ -7,23 +7,23 @@ x-log: &service-log
     tag: "{{.Name}}.log"
 x-php: &php
   logging: *service-log
-  image: heji-app:${RELEASE_TAG:-latest}
+  image: heji-app:latest
   pull_policy: never
-  env_file: ${HEJI_ENV_FILE:-.env}
+  env_file: .env.example
   environment:
-    RELEASE_TAG: ${RELEASE_TAG:-latest}
+    RELEASE_TAG: latest
     DB_OWNER_PASSWORD: ""
   restart: unless-stopped
   security_opt: [no-new-privileges:true]
   volumes:
     - appdata:/srv/heji/storage/app/private
-    - ${HEJI_CONFIG_DIR:-/srv/heji}/logs:/srv/heji/storage/logs
+    - /logs:/srv/heji/storage/logs
   depends_on:
     db: {condition: service_healthy}
     redis: {condition: service_healthy}
 services:
   logs:
-    image: heji-logs:${RELEASE_TAG:-latest}
+    image: heji-logs:latest
     pull_policy: never
     restart: unless-stopped
     network_mode: none
@@ -32,11 +32,11 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     volumes:
-      - ${HEJI_VAR:-/srv/heji/var}/log-socket:/run/heji
-      - ${HEJI_CONFIG_DIR:-/srv/heji}/logs/runtime:/output
+      - /log-socket:/run/heji
+      - /logs/runtime:/output
   db:
     logging: *service-log
-    image: ${HEJI_POSTGRES_IMAGE:-postgres:latest}
+    image: postgres:latest
     restart: unless-stopped
     depends_on: [logs]
     environment:
@@ -47,12 +47,12 @@ services:
     volumes:
       - dbdata:/var/lib/postgresql
       - ./docker/init-db.sh:/docker-entrypoint-initdb.d/10-app.sh:ro
-      - ${HEJI_CONFIG_DIR:-/srv/heji}/logs/postgres:/logs
+      - /logs/postgres:/logs
     command: [postgres,-c,logging_collector=on,-c,log_directory=/logs,-c,log_filename=postgres-%Y-%m-%d.log,-c,log_min_messages=warning,-c,log_min_error_statement=panic,-c,log_file_mode=0644,-c,log_statement=none,-c,log_parameter_max_length_on_error=0]
     healthcheck: {test: [CMD-SHELL,"pg_isready -U heji_owner -d heji"], interval: 5s, timeout: 4s, retries: 30}
   redis:
     logging: *service-log
-    image: ${HEJI_REDIS_IMAGE:-redis:latest}
+    image: redis:latest
     user: redis
     depends_on: [logs]
     restart: unless-stopped
@@ -61,7 +61,7 @@ services:
     command: [sh,-ec,'exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes --logfile /logs/redis.log --loglevel warning']
     volumes:
       - cachedata:/data
-      - ${HEJI_CONFIG_DIR:-/srv/heji}/logs/redis:/logs
+      - /logs/redis:/logs
     healthcheck: {test: [CMD-SHELL,'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG'], interval: 5s, timeout: 4s, retries: 30}
   app:
     <<: *php
@@ -88,13 +88,13 @@ services:
     networks:
       default:
         aliases: [shop.laravel.demo,stock.laravel.demo,recipe.laravel.demo]
-    image: heji-web:${RELEASE_TAG:-latest}
+    image: heji-web:latest
     pull_policy: never
     restart: unless-stopped
     ports: ["${BIND_HTTP:-80}:80","${BIND_HTTPS:-443}:443"]
     volumes:
-      - ${HEJI_VAR:-/srv/heji/var}/tls:/run/tls:ro
-      - ${HEJI_CONFIG_DIR:-/srv/heji}/logs/nginx:/srv/heji/storage/logs/nginx
+      - /tls:/run/tls:ro
+      - /logs/nginx:/srv/heji/storage/logs/nginx
     depends_on:
       app: {condition: service_healthy}
 volumes:

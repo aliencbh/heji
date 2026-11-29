@@ -19,7 +19,7 @@ services:
     volumes:
       - dbdata:/var/lib/postgresql
       - ./docker/init-test-db.sh:/docker-entrypoint-initdb.d/init-test-db.sh:ro
-      - ${HEJI_CONFIG_DIR:?}/logs/postgres:/logs
+      - /logs/postgres:/logs
     command: [postgres, -c, logging_collector=on, -c, log_directory=/logs, -c, log_filename=postgres-%Y-%m-%d.log, -c, log_min_messages=warning, -c, log_min_error_statement=panic, -c, log_file_mode=0644, -c, log_statement=none, -c, log_parameter_max_length_on_error=0]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U heji_owner -d heji_test"]
@@ -37,7 +37,7 @@ services:
     command: [sh, -ec, 'exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes --logfile /logs/redis.log --loglevel warning']
     volumes:
       - cachedata:/data
-      - ${HEJI_CONFIG_DIR:?}/logs/redis:/logs
+      - /logs/redis:/logs
     healthcheck:
       test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
       interval: 5s
@@ -47,9 +47,9 @@ services:
 
   tests:
     logging: *test-log
-    image: heji-test:${RELEASE_TAG:-latest}
+    image: heji-test:latest
     pull_policy: never
-    env_file: ${HEJI_ENV_FILE:?}
+    env_file: .env.example
     environment:
       APP_ENV: testing
       DB_CONNECTION: pgsql
@@ -65,8 +65,8 @@ services:
       HEJI_TEST_PROJECT: isolated
       XDEBUG_MODE: coverage,develop
     volumes:
-      - ${HEJI_CONFIG_DIR:?}/logs:/srv/heji/storage/logs
-      - ${HEJI_VAR:?}/reports:/srv/heji/reports
+      - /logs:/srv/heji/storage/logs
+      - /reports:/srv/heji/reports
     depends_on:
       db:
         condition: service_healthy
@@ -77,13 +77,13 @@ services:
 
   browser:
     logging: *test-log
-    image: heji-browser:${RELEASE_TAG:-latest}
+    imageimage: heji-browser:latest
     pull_policy: never
     shm_size: 1gb
     environment:
       - HEJI_BROWSER_PASSWORD
     volumes:
-      - ${HEJI_VAR:?}/../http:/results
+      - /results:/results
     depends_on:
       - tests
     command: [sh, -ec, 'node_path=$(python -c "import pathlib,playwright;print(pathlib.Path(playwright.__file__).parent/\"driver/node\")"); "$node_path" --test /checks/tests/controls.test.cjs && python /checks/tests/ui_controls.py && python /checks/tests/browser.py']

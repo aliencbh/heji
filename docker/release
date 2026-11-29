@@ -4,14 +4,14 @@ set -Eeuo pipefail
 cd "${HEJI_SOURCE_DIR:?}"
 umask 077
 root=$PWD
-config_dir=${HEJI_CONFIG_DIR:-$root}
+config_dir=$root
 live_var=$(realpath "${HEJI_VAR:-$config_dir/var}")
 live_env=$(realpath "${HEJI_ENV_FILE:-$config_dir/.env}")
 [[ -f "$live_env" && -s "$live_var/tls/fullchain.pem" && -s "$live_var/tls/privkey.pem" ]] || { echo '请初始化环境并安装 TLS 证书。' >&2; exit 1; }
 mkdir -p "$live_var/releases"
 exec 9>"$live_var/deploy.lock"
 flock -n 9 || { echo '已有发布任务。' >&2; exit 1; }
-tag=${1:-latest}
+tag=latest
 if [[ "$tag" == latest ]]; then
     tag=$(date -u +%Y%m%d%H%M%S)-$(git rev-parse --short HEAD 2>/dev/null || echo local)
 fi

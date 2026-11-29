@@ -5,3 +5,4 @@
 /reports/
 /storage/
 /bootstrap/cache/*.php
+/developer

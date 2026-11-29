@@ -17,16 +17,16 @@ services:
     network_mode: none
   app-image:
     build: {<<: *build, target: app}
-    image: heji-app:${RELEASE_TAG:-latest}
+    image: heji-app:latest
   web-image:
     build: {<<: *build, target: web}
-    image: heji-web:${RELEASE_TAG:-latest}
+    image: heji-web:latest
   test-image:
     build: {<<: *build, target: test}
-    image: heji-test:${RELEASE_TAG:-latest}
+    image: heji-test:latest
   browser-image:
     build: {<<: *build, target: browser}
-    image: heji-browser:${RELEASE_TAG:-latest}
+    image: heji-browser:latest
   files:
     image: alpine:latest
     network_mode: none
@@ -40,14 +40,14 @@ services:
     working_dir: /project
     environment:
       HEJI_SOURCE_DIR: /project
-      HEJI_CONFIG_DIR: ${HEJI_CONFIG_DIR:-/srv/heji}
-      HEJI_ENV_FILE: ${HEJI_ENV_FILE:-${HEJI_CONFIG_DIR:-/srv/heji}/.env}
-      HEJI_VAR: ${HEJI_VAR:-${HEJI_CONFIG_DIR:-/srv/heji}/var}
+      HEJI_CONFIG_DIR: /srv/heji
+      HEJI_ENV_FILE: /srv/heji/.env
+      HEJI_VAR: /srv/heji/var
     volumes:
       - .:/project:ro
-      - ${HEJI_CONFIG_DIR:-/srv/heji}:${HEJI_CONFIG_DIR:-/srv/heji}
+      - .:/srv/heji:rw
       - /var/run/docker.sock:/var/run/docker.sock
     security_opt: [no-new-privileges:true]
   logs-image:
     build: {<<: *build, target: log-collector}
-    image: heji-logs:${RELEASE_TAG:-latest}
+    image: heji-logs:latest

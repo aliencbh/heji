@@ -7,10 +7,10 @@ services:
     ports:
       - "127.0.0.1:81:81"
     volumes:
-      - ${HEJI_VAR:-/srv/heji/var}/config/npm/data:/data
-      - ${HEJI_VAR:-/srv/heji/var}/config/npm/letsencrypt:/etc/letsencrypt
-      - ${HEJI_CONFIG_DIR:-/srv/heji/var}/logs/npm:/data/logs
-      - ${HEJI_VAR:-/srv/heji/var}/tls:/ssl:ro
+      - /config/npm/data:/data
+      - /config/npm/letsencrypt:/etc/letsencrypt
+      - /logs/npm:/data/logs
+      - /tls:/ssl:ro
   pgadmin:
     image: dpage/pgadmin4:latest
     container_name: laravel_pgadmin
@@ -23,6 +23,6 @@ services:
       - "127.0.0.1:8090:80"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
-      - ${HEJI_CONFIG_DIR:-/srv/heji/var}/logs/pgadmin:/var/log/pgadmin
+      - /logs/pgadmin:/var/log/pgadmin
 volumes:
   pgadmin_data:
