@@ -17,14 +17,15 @@ class DeveloperController {
         DB::transaction(function() use($d) {
             DB::table('audit.'.$d['table'])->whereIn('id',$d['ids'])->delete();
             Events::record('audit.deleted',$d['table'].' / '.implode(',',$d['ids']));
-        }); return back()->with('ok',__('messages.logs_deleted'));
+        }); return back();
     }
     public function logs(Request $r,string $type) {
         $category=$type==='tests'?\App\Support\DbValues::TEST:\App\Support\DbValues::ERROR; $q=DB::table('log_entries')->where('category',$category);
         $scope=$r->validate(['scope'=>'nullable|string|max:64'])['scope']??null;
         $scopes=(clone $q)->distinct()->orderBy('scope')->pluck('scope');
         if ($scope) $q->where('scope',$scope);
-        return Grid::show($r,$q,['id'=>__('messages.grid_id'),'scope'=>__('messages.grid_scope'),'message'=>__('messages.grid_message'),'created_at'=>__('messages.grid_time')],(==='tests'?__('messages.grid_test_logs'):__('messages.grid_error_logs')),['actions'=>'logs','scopes'=>$scopes,'type'=>$type]);
+        $title=$type==='tests'?__('messages.grid_test_logs'):__('messages.grid_error_logs');
+        return Grid::show($r,$q,['id'=>__('messages.grid_id'),'scope'=>__('messages.grid_scope'),'message'=>__('messages.grid_message'),'created_at'=>__('messages.grid_time')],$title,['actions'=>'logs','scopes'=>$scopes,'type'=>$type]);
     }
     public function logSave(Request $r,string $type,?int $id=null) {
         $d=$r->validate(['scope'=>'required|string|max:64','message'=>'required|string|max:30000']);

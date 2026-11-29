@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB,Storage};
 use Illuminate\Validation\{Rule,ValidationException};
 class CatalogController {
-    public public static function fields() { return=[
+    public static function fields() { return [
         'products'=>['name'=>__('messages.grid_name'),'sku'=>__('messages.grid_sku'),'price'=>__('messages.grid_price'),'active'=>__('messages.grid_active'),'description'=>__('messages.grid_description')],
         'ingredients'=>['name'=>__('messages.grid_ingredient_name'),'unit'=>__('messages.grid_unit'),'notes'=>__('messages.grid_notes'),'weekly'=>__('messages.grid_weekly'),'storable'=>__('messages.grid_storable'),'marinate'=>__('messages.grid_marinate'),'vacuum'=>__('messages.grid_vacuum'),'storage'=>__('messages.grid_storage'),'reserve'=>__('messages.grid_reserve'),'remaining'=>__('messages.grid_remaining')],
         'recipes'=>['name'=>__('messages.grid_recipe_name'),'kind'=>__('messages.grid_kind'),'family'=>__('messages.grid_family'),'method'=>__('messages.grid_method'),'adjustment'=>__('messages.grid_adjustment'),'tasty'=>__('messages.grid_tasty'),'cooked'=>__('messages.grid_cooked')]
