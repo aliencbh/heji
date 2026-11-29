@@ -15,14 +15,19 @@ class DeveloperPagesTest extends DatabaseTestCase
         $this->get($this->site('recipe', '/admin/dev/backups'))->assertForbidden();
     }
 
-    public function test_developer_can_open_status_and_log_pages(): void
+    public function test_developer_status_page_renders(): void
     {
-        // 开发员可以读取系统状态、测试日志和错误日志。
+        // 状态页只读取运行环境和数据库版本信息。
+        $this->actingAs($this->developer())->get($this->site('shop', '/admin/dev/status'))->assertOk();
+    }
+
+    public function test_developer_log_pages_render(): void
+    {
+        // 测试日志和错误日志按类别隔离显示。
         $user = $this->developer();
         DB::table('log_entries')->insert(['category' => '测试', 'scope' => 'feature', 'message' => 'Feature test entry']);
 
-        $this->actingAs($user)->get($this->site('shop', '/admin/dev/status'))->assertOk();
-        $this->get($this->site('shop', '/admin/dev/logs/tests'))->assertOk()->assertSee('Feature test entry');
+        $this->actingAs($user)->get($this->site('shop', '/admin/dev/logs/tests'))->assertOk()->assertSee('Feature test entry');
         $this->get($this->site('shop', '/admin/dev/logs/errors'))->assertOk();
     }
 
