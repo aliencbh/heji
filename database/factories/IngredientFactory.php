@@ -3,11 +3,9 @@
 namespace Database\Factories;
 
 use App\Models\Ingredient;
+use App\Support\DbValues;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/**
- * 食材工厂
- */
 class IngredientFactory extends Factory
 {
     protected $model = Ingredient::class;
@@ -15,17 +13,16 @@ class IngredientFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->words(2, true),
-            'unit' => fake()->randomElement(['g', 'ml', 'pcs']),
-            'notes' => fake()->sentence(),
-            'storage_method' => fake()->randomElement(['frozen', 'refrigerated', 'room']),
-            'vacuum_packed' => fake()->boolean(),
-            'marinated' => fake()->boolean(),
-            'weekly_purchase' => fake()->boolean(),
-            'stock' => fake()->numberBetween(0, 1000),
-            'target' => fake()->numberBetween(500, 2000),
-            'is_storable' => fake()->boolean(),
-            'category' => fake()->randomElement(['meat', 'veg', 'seasoning']),
+            'name' => fake()->unique()->words(2, true),
+            'unit' => '克',
+            'notes' => fake()->optional()->sentence(),
+            'weekly' => fake()->boolean(),
+            'storable' => fake()->boolean(),
+            'marinate' => fake()->boolean(),
+            'vacuum' => fake()->boolean(),
+            'storage' => fake()->randomElement(explode(',', DbValues::STORAGE_LIST)),
+            'reserve' => fake()->randomFloat(3, 0, 5000),
+            'remaining' => fake()->randomFloat(3, 0, 5000),
         ];
     }
 }

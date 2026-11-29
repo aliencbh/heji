@@ -28,19 +28,7 @@ goto start_flow
 :selected_dev
 endlocal
 set "ENV=dev"
-
-if /i "%ENV%"=="prod" goto :HEJI_PROD
-if /i "%ENV%"=="dev" goto :HEJI_DEV
-
-:HEJI_DEV
-echo [heji] development auto version patch...
-php artisan heji:release --env=development --bump=patch
-
-:HEJI_PROD
-echo [heji] production auto version minor...
-php artisan heji:release --env=production --bump=minor
-
-php artisan heji:version --show
+goto start_flow
 
 :start_flow
 echo 正在准备 Docker 运维容器...

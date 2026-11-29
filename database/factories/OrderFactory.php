@@ -4,11 +4,10 @@ namespace Database\Factories;
 
 use App\Models\Order;
 use App\Models\User;
+use App\Support\DbValues;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
-/**
- * 订单工厂
- */
 class OrderFactory extends Factory
 {
     protected $model = Order::class;
@@ -17,9 +16,10 @@ class OrderFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'total' => fake()->numberBetween(1000, 50000),
-            'status' => fake()->randomElement(['pending', 'processing', 'completed', 'cancelled']),
-            'nonce' => fake()->unique()->uuid(),
+            'nonce' => (string) Str::uuid(),
+            'status' => DbValues::PENDING,
+            'total' => fake()->randomFloat(2, 0, 999999),
+            'created_at' => now(),
         ];
     }
 }

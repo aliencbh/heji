@@ -47,7 +47,7 @@ class ShopController {
  */
     public function detail(Request $r,int $id) {
         $order=DB::table('orders')->where('id',$id)->firstOrFail();
-        abort_unless($order->user_id===$r->user()->id || $r->user()->can('page','orders'),403);
+        abort_unless((int)$order->user_id === (int)$r->user()->id || $r->user()->can('page','orders'),403);
         return view('order',['order'=>$order,'items'=>DB::table('order_lines')->where('order_id',$id)->orderBy('id')->get()]);
     }
 /**
