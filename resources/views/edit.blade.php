@@ -1,7 +1,7 @@
 @extends('layout')
 @section('title',($row?__('messages.edit'):__('messages.add_new_short')).(['products'=>__('messages.nav_products'),'ingredients'=>__('messages.nav_ingredients'),'recipes'=>__('messages.nav_recipe_list')][$resource]))
 @section('content')
-<h1>@yield('title')</h1><form class="panel formgrid" method="post" enctype="multipart/form-data" action="/admin/{{ $resource }}/{{ $row->id??'' }}">@csrf
+<h1>@yield('title')</h1><form class="panel formgrid" method="post" enctype="multipart/form-data" action="/admin/{{ $resource }}{{ $row?'/'.$row->id:'' }}">@csrf @if($row) @method('PUT') @endif
 @foreach($fields as $key=>$label)
 @php($value=old($key,$row->$key??(in_array($key,['active','vacuum','tasty'])?1:0)))
 <label>{{ $label }}

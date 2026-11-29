@@ -16,6 +16,7 @@ def services(files, **overrides):
         settings.pop(name, None)
     settings.update(
         HEJI_ENV_FILE=str(ROOT / ".env.example"),
+        HEJI_CONFIG_DIR="/tmp/heji-compose-check/config",
         HEJI_VAR="/tmp/heji-compose-check",
         DB_OWNER_PASSWORD="compose-check",
         DB_PASSWORD="compose-check",

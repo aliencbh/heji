@@ -1,61 +1,55 @@
 <?php
-// tests/Unit/HejiBatPatchTest.php - 测 创建docker影像.bat 插版本那段的小细节
-// 不直接跑 bat, 只检查 bat 文本: 变量 / 分支 / 默认 dev / 生产不误触
 
 namespace Tests\Unit;
 
-use Tests\TestCase;
-use Illuminate\Support\Facades\File;
+use PHPUnit\Framework\TestCase;
 
 class HejiBatPatchTest extends TestCase
 {
     private function batContent(): string
     {
-        // 用 Unicode 码拼文件名, 避免 GBK 乱码
-        $name = chr(0x521B); // 这里在 PHP 里用 mb_chr 更准, 下面用 file glob 兜底
-        $files = glob(base_path('*.bat'));
-        foreach ($files as $f) {
-            if (str_contains($f, 'docker') && !str_contains($f, 'clear') && !str_contains($f, 'patch_')) {
-                return File::get($f);
+        // 通过脚本内容检查批处理分支，不在测试机上启动 Docker 或发布流程。
+        $files = glob(dirname(__DIR__, 2).'/*.bat');
+
+        foreach ($files as $file) {
+            if (str_contains($file, 'docker') && !str_contains($file, 'clear') && !str_contains($file, 'patch_')) {
+                return str_replace("\r\n", "\n", file_get_contents($file));
             }
         }
-        $this->fail('找不到 创建docker影像.bat');
+
+        self::fail('找不到 Docker 启动批处理文件');
     }
 
-    public function test_bat_has_heji_release_for_dev_and_prod(): void
+    public function test_batch_file_delegates_release_to_isolated_operations_script(): void
     {
-        $c = $this->batContent();
-        $this->assertStringContainsString('heji:release --env=development', $c, 'bat 必须有开发的 heji:release');
-        $this->assertStringContainsString('heji:release --env=production', $c, 'bat 必须有生产的 heji:release');
+        // 唯一发布入口必须是运维容器的 release 流程。
+        $content = $this->batContent();
+
+        self::assertSame(1, substr_count($content, 'ops release'));
+        self::assertStringContainsString('docker compose', $content);
     }
 
-    public function test_bat_empty_defaults_to_dev(): void
+    public function test_empty_environment_input_keeps_development_as_default(): void
     {
-        $c = $this->batContent();
-        // 小细节: 空输入必须 set ENV=dev, 不能空着就往下走
-        $this->assertMatchesRegularExpression('/if\s+"%ENV%"==""\s+set\s+"ENV=dev"/i', $c);
+        // 回车不输入时应保留前面设置的 dev 默认值。
+        self::assertMatchesRegularExpression('/set "ENV=dev"\s*\nset \/p/i', $this->batContent());
     }
 
-    public function test_bat_prod_branch_exists(): void
+    public function test_development_and_production_branches_both_enter_the_common_flow(): void
     {
-        $c = $this->batContent();
-        $this->assertStringContainsString(':HEJI_PROD', $c);
-        $this->assertStringContainsString(':HEJI_DEV', $c);
-        $this->assertStringContainsString(':HEJI_VERSION_DONE', $c);
+        // 两个环境选择分支都必须跳转到共同流程，不能从 dev 意外落入 prod。
+        $content = $this->batContent();
+
+        self::assertStringContainsString(":selected_prod\nendlocal\nset \"ENV=prod\"\ngoto start_flow", $content);
+        self::assertStringContainsString(":selected_dev\nendlocal\nset \"ENV=dev\"\ngoto start_flow", $content);
     }
 
-    public function test_bat_version_show_after_release(): void
+    public function test_batch_file_does_not_call_unregistered_artisan_release_commands(): void
     {
-        // 小细节: release 后必须 show 一下版本, 方便日志里查
-        $c = $this->batContent();
-        $this->assertStringContainsString('heji:version --show', $c);
-    }
+        // 当前版本由 docker/release 实现发布，不存在 heji:release 或 heji:version Artisan 命令。
+        $content = $this->batContent();
 
-    public function test_bat_no_duplicate_insert(): void
-    {
-        // 小细节: 补丁不能重复插两次, 否则会跑两次 release
-        $c = $this->batContent();
-        $this->assertSame(1, substr_count($c, 'heji:release --env=development'), '开发 release 只能出现 1 次');
-        $this->assertSame(1, substr_count($c, 'heji:release --env=production'), '生产 release 只能出现 1 次');
+        self::assertStringNotContainsString('heji:release', $content);
+        self::assertStringNotContainsString('heji:version', $content);
     }
 }

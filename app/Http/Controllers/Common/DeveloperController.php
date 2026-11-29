@@ -32,10 +32,14 @@ class DeveloperController {
  * 支持按来源筛选
  */
     public function logs(Request $r,string $type) {
-        $category=$type==='tests'?\App\Support\DbValues::TEST:\App\Support\DbValues::ERROR; $q=DB::table('log_entries')->where('category',$category);
-        $scope=$r->validate(['scope'=>'nullable|string|max:64'])['scope']??null;
+        $category=$type==='tests'?\App\Support\DbValues::TEST:\App\Support\DbValues::ERROR;
+        $q=DB::table('log_entries')->where('category',$category);
+        $scope=$r->query('scope');
+        if ($scope !== null) {
+            $scope=$r->validate(['scope'=>'required|string|max:64'])['scope'];
+            $q->where('scope',$scope);
+        }
         $scopes=(clone $q)->distinct()->orderBy('scope')->pluck('scope');
-        if ($scope) $q->where('scope',$scope);
         $title=$type==='tests'?__('messages.grid_test_logs'):__('messages.grid_error_logs');
         return Grid::show($r,$q,['id'=>__('messages.grid_id'),'scope'=>__('messages.grid_scope'),'message'=>__('messages.grid_message'),'created_at'=>__('messages.grid_time')],$title,['actions'=>'logs','scopes'=>$scopes,'type'=>$type]);
     }

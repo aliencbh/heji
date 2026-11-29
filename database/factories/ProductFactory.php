@@ -4,10 +4,8 @@ namespace Database\Factories;
 
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
-/**
- * 商品工厂
- */
 class ProductFactory extends Factory
 {
     protected $model = Product::class;
@@ -15,12 +13,18 @@ class ProductFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->words(3, true),
-            'description' => fake()->paragraph(),
-            'price' => fake()->numberBetween(100, 10000),
-            'stock' => fake()->numberBetween(0, 100),
-            'image_path' => null,
-            'image_hash' => null,
+            'name' => fake()->unique()->words(3, true),
+            'sku' => Str::upper(Str::random(12)),
+            'price' => fake()->randomFloat(2, 0, 99999),
+            'stock' => fake()->numberBetween(0, 1000),
+            'active' => true,
+            'photo' => null,
+            'description' => fake()->sentence(),
         ];
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(fn () => ['active' => false]);
     }
 }
