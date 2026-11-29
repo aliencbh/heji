@@ -1,3 +1,4 @@
+@php(fwrite(STDERR, "VIEW_A\n"))
 @extends('layout')
 @section('title',$title)
 @section('content')
@@ -16,6 +17,7 @@
 @foreach(request()->except(['q','page','csv','per','columns']) as $k=>$v)@if(is_scalar($v))<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif @endforeach
 @foreach($columns as $k)<input type="hidden" name="columns[]" value="{{ $k }}">@endforeach
 </form>
+@php(fwrite(STDERR, "VIEW_B\n"))
 <div class="scroll"><table><thead><tr><th><input type="checkbox" aria-label="{{ __('messages.select_all_page') }}" data-all></th>@foreach($columns as $k)
 <th draggable="true" data-field="{{ $k }}"><a href="{{ request()->fullUrlWithQuery(['page'=>1,'sort'=>$k,'dir'=>request('sort')===$k && request('dir')==='asc'?'desc':'asc']) }}">{{ $cols[$k] }} {{ request('sort')===$k?(request('dir')==='asc'?'↑':'↓'):'↕' }}</a><div class="filter"><input form="filters" type="search" aria-label="{{ __('messages.search_label') }}{{ $cols[$k] }}" name="q[{{ $k }}]" value="{{ request('q.'.$k) }}"><button form="filters" title="{{ __('messages.clear_filter') }}" data-clear type="button">×</button></div></th>@endforeach<th><button class="quiet" form="filters">{{ __('messages.filter') }}</button></th></tr></thead><tbody>
 @forelse($rows as $row)<tr><td><input type="checkbox" data-row="{{ $row->id }}" aria-label="{{ __('messages.select') }} {{ $row->id }}"></td>@foreach($columns as $k)<td><div class="cell">{{ \App\Support\Grid::cell($row->$k) }}</div></td>@endforeach<td><div class="rowacts">
@@ -26,6 +28,6 @@
 @if($action==='logs')<details><summary>{{ __('messages.edit') }}</summary><form method="post" action="/admin/dev/logs/{{ $options['type'] }}/{{ $row->id }}">@csrf<input name="scope" value="{{ $row->scope }}" required maxlength="64"><textarea name="message" required maxlength="30000">{{ $row->message }}</textarea><button>{{ __('messages.save') }}</button></form></details><form method="post" data-confirm="{{ __('messages.confirm_delete_log') }}" action="/admin/dev/logs/{{ $options['type'] }}/{{ $row->id }}">@csrf @method('DELETE')<button class="text-danger">{{ __('messages.delete') }}</button></form>@endif
 @if($action==='backups')<a href="/admin/dev/backups/{{ $row->id }}">{{ __('messages.download') }}</a><details><summary>{{ __('messages.note') }}</summary><form method="post" action="/admin/dev/backups/{{ $row->id }}">@csrf<input name="label" maxlength="120" value="{{ $row->label }}"><button>{{ __('messages.save') }}</button></form></details><form method="post" data-confirm="{{ __('messages.confirm_delete_backup') }}" action="/admin/dev/backups/{{ $row->id }}">@csrf @method('DELETE')<button class="text-danger">{{ __('messages.delete') }}</button></form>@endif
 </div></td></tr>@empty<tr><td colspan="{{ count($columns)+2 }}">{{ __('messages.no_matching') }}</td></tr>@endforelse</tbody></table></div>
-<div class="toolbar">@include('pager')<label>{{ __('messages.per_page') }}<select form="filters" name="per" data-per>@foreach([5,10,25,50,100] as $n)<option @selected($n===$rows->perPage())>{{ $n }}</option>@endforeach</select></label><label>{{ __('messages.go_to') }}<input form="filters" type="number" name="page" min="1" max="{{ max(1,$rows->lastPage()) }}" value="{{ $rows->currentPage() }}"></label><button form="filters" class="alt">{{ __('messages.go') }}</button></div>
+<div class="toolbar">@php(fwrite(STDERR, "VIEW_C\n")) @include('pager')<label>{{ __('messages.per_page') }}<select form="filters" name="per" data-per>@foreach([5,10,25,50,100] as $n)<option @selected($n===$rows->perPage())>{{ $n }}</option>@endforeach</select></label><label>{{ __('messages.go_to') }}<input form="filters" type="number" name="page" min="1" max="{{ max(1,$rows->lastPage()) }}" value="{{ $rows->currentPage() }}"></label><button form="filters" class="alt">{{ __('messages.go') }}</button></div>
 </div>
 @endsection
