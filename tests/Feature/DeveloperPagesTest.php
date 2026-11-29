@@ -25,9 +25,12 @@ class DeveloperPagesTest extends DatabaseTestCase
     {
         // 测试日志和错误日志按类别隔离显示。
         $user = $this->developer();
-        DB::table('log_entries')->insert(['category' => '测试', 'scope' => 'feature', 'message' => 'Feature test entry']);
+        $this->actingAs($user)->post($this->site('shop', '/admin/dev/logs/tests'), [
+            'scope' => 'feature',
+            'message' => 'Feature test entry',
+        ])->assertRedirect();
 
-        $this->actingAs($user)->get($this->site('shop', '/admin/dev/logs/tests'))->assertOk()->assertSee('Feature test entry');
+        $this->get($this->site('shop', '/admin/dev/logs/tests'))->assertOk()->assertSee('Feature test entry');
         $this->get($this->site('shop', '/admin/dev/logs/errors'))->assertOk();
     }
 
