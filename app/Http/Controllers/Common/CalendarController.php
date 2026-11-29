@@ -37,7 +37,7 @@ class CalendarController {
         $days=DB::table('meal_days')->whereBetween('day',[$start->toDateString(),$end->toDateString()])->get();
         $skips=$days->where('skipped',true)->pluck('day')->all();
         $origins=$days->whereNotNull('rule_day')->pluck('rule_day','day');
-        return view('calendar',compact('mode','focus','today','tomorrow','start','end','dayCount','leading',
+        return view('recipe.calendar',compact('mode','focus','today','tomorrow','start','end','dayCount','leading',
             'previous','next','generateFrom','rows','thaw','skips','origins','first','weekend'));
     }
 /**
@@ -110,7 +110,7 @@ class CalendarController {
         $counts=DB::table('meals')->whereBetween('day',[$start->toDateString(),$end->toDateString()])->selectRaw('day,count(*) as n')->groupBy('day')->pluck('n','day');
         [, $weekend]=$calendar->prefs();
         $ready=$days->filter(fn($d)=>$d->skipped || ($counts[$d->day]??0)===(in_array(CarbonImmutable::parse($d->rule_day??$d->day)->isoWeekday(),$weekend,true)?4:3))->count();
-        return view('restock',compact('start','end','items','ready'));
+        return view('recipe.restock',compact('start','end','items','ready'));
     }
 /**
  * 更新食材剩余量

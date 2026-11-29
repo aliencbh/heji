@@ -109,7 +109,7 @@ class DeveloperController {
           __('messages.database_label')=>DB::selectOne('show server_version')->server_version,__('messages.load_label')=>implode(' / ',sys_getloadavg()?:[]),
           __('messages.mem_used_label')=>$read('/sys/fs/cgroup/memory.current'),__('messages.mem_max_label')=>$read('/sys/fs/cgroup/memory.max'),
           __('messages.cpu_label')=>$read('/sys/fs/cgroup/cpu.stat'),__('messages.disk_label')=>round(disk_free_space(storage_path())/1073741824,2).' / '.round(disk_total_space(storage_path())/1073741824,2)];
-        return view('status',compact('data'));
+        return view('common.status',compact('data'));
     }
 /**
  * 下载测速

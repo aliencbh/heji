@@ -39,7 +39,7 @@ class CatalogController {
         $row=$id?DB::table($resource)->where('id',$id)->firstOrFail():null;
         $items=$resource==='recipes'?DB::table('ingredients')->orderBy('name')->get():collect();
         $quantities=$resource==='recipes' && $id?DB::table('recipe_items')->where('recipe_id',$id)->pluck('quantity','ingredient_id'):collect();
-        return view('edit',['resource'=>$resource,'fields'=>self::fields()[$resource],'row'=>$row,'items'=>$items,'quantities'=>$quantities]);
+        return view('recipe.edit',['resource'=>$resource,'fields'=>self::fields()[$resource],'row'=>$row,'items'=>$items,'quantities'=>$quantities]);
     }
 /**
  * 保存资源
@@ -111,7 +111,7 @@ class CatalogController {
  * 加载食谱信息和关联的食材
  */
     public function recipe(int $id) {
-        return view('recipe',['recipe'=>DB::table('recipes')->where('id',$id)->firstOrFail(),'items'=>DB::table('recipe_items as ri')->join('ingredients as i','i.id','=','ri.ingredient_id')->where('recipe_id',$id)->select('i.*','ri.quantity')->orderBy('name')->get()]);
+        return view('recipe.recipe',['recipe'=>DB::table('recipes')->where('id',$id)->firstOrFail(),'items'=>DB::table('recipe_items as ri')->join('ingredients as i','i.id','=','ri.ingredient_id')->where('recipe_id',$id)->select('i.*','ri.quantity')->orderBy('name')->get()]);
     }
 /**
  * 保存食谱调整说明

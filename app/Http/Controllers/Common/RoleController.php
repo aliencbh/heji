@@ -10,7 +10,7 @@ class RoleController {
  * 加载角色、权限分配、权限分组
  */
     public function index() {
-        return view('roles',['roles'=>DB::table('roles')->orderBy('id')->get(),'grants'=>DB::table('grants')->where('site',request()->attributes->get('site'))->get()->groupBy('role_id'),'groups'=>config('heji.groups.'.request()->attributes->get('site'))]);
+        return view('common.roles',['roles'=>DB::table('roles')->orderBy('id')->get(),'grants'=>DB::table('grants')->where('site',request()->attributes->get('site'))->get()->groupBy('role_id'),'groups'=>config('heji.groups.'.request()->attributes->get('site'))]);
     }
 /**
  * 保存角色权限

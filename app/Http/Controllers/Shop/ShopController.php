@@ -15,7 +15,7 @@ class ShopController {
         $cart=$r->session()->get('cart',[]);
         $nonce=$r->session()->get('checkout',Str::uuid()->toString()); $r->session()->put('checkout',$nonce);
         $chosen=DB::table('products')->whereIn('id',array_keys($cart))->orderBy('name')->get();
-        return view('shop',compact('items','cart','chosen','nonce'));
+        return view('shop.shop',compact('items','cart','chosen','nonce'));
     }
 /**
  * 添加商品到购物车
@@ -48,7 +48,7 @@ class ShopController {
     public function detail(Request $r,int $id) {
         $order=DB::table('orders')->where('id',$id)->firstOrFail();
         abort_unless($order->user_id===$r->user()->id || $r->user()->can('page','orders'),403);
-        return view('order',['order'=>$order,'items'=>DB::table('order_lines')->where('order_id',$id)->orderBy('id')->get()]);
+        return view('shop.order',['order'=>$order,'items'=>DB::table('order_lines')->where('order_id',$id)->orderBy('id')->get()]);
     }
 /**
  * 订单列表

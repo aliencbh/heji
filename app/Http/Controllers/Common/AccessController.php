@@ -11,7 +11,7 @@ class AccessController {
  * 显示登录或注册表单
  * 根据当前 URL 判断显示哪个表单
  */
-    public function form(Request $r) { return view('access',['register'=>$r->is('register')]); }
+    public function form(Request $r) { return view('common.access',['register'=>$r->is('register')]); }
 /**
  * 处理用户注册
  * 验证信息、创建账号、自动登录并跳转后台

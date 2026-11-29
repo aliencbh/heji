@@ -8,7 +8,7 @@ class StockController {
  * 显示可采购的商品列表和自己的采购记录
  */
     public function front(Request $r) {
-        return view('stock',['products'=>DB::table('products')->where('active',true)->orderBy('name')->get(),'mine'=>DB::table('purchases')->where('user_id',$r->user()->id)->orderByDesc('id')->paginate(10)]);
+        return view('stock.stock',['products'=>DB::table('products')->where('active',true)->orderBy('name')->get(),'mine'=>DB::table('purchases')->where('user_id',$r->user()->id)->orderByDesc('id')->paginate(10)]);
     }
 /**
  * 创建采购申请
