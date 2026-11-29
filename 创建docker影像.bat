@@ -1,4 +1,4 @@
-@echo off
+ï»¿@echo off
 setlocal EnableExtensions DisableDelayedExpansion
 if /i not "%~1"=="maximized" (
     start "" /max "%~f0" maximized
@@ -11,46 +11,59 @@ if not defined PGADMIN_DEFAULT_EMAIL set "PGADMIN_DEFAULT_EMAIL=pgadmin@laravel.
 if not defined PGADMIN_DEFAULT_PASSWORD set "PGADMIN_DEFAULT_PASSWORD=password"
 
 :input_env
-set "mode=dev"
-set /p "mode=ÇëÊäÈëÔËĞĞ»·¾³ (prod/dev£¬Ö±½Ó»Ø³µÊ¹ÓÃ dev): "
+set "ENV=dev"
+set /p "ENV=è¯·è¾“å…¥è¿è¡Œç¯å¢ƒ (prod/devï¼Œç›´æ¥å›è½¦ä½¿ç”¨ dev): "
 setlocal EnableDelayedExpansion
-if /i "!mode!"=="prod" goto selected_prod
-if /i "!mode!"=="dev" goto selected_dev
+if /i "!ENV!"=="prod" goto selected_prod
+if /i "!ENV!"=="dev" goto selected_dev
 endlocal
-echo ÇëÊäÈë prod »ò dev¡£
+echo è¯·è¾“å…¥ prod æˆ– devã€‚
 goto input_env
 
 :selected_prod
 endlocal
-set "mode=prod"
+set "ENV=prod"
 goto start_flow
 
 :selected_dev
 endlocal
-set "mode=dev"
+set "ENV=dev"
+
+if /i "%ENV%"=="prod" goto :HEJI_PROD
+if /i "%ENV%"=="dev" goto :HEJI_DEV
+
+:HEJI_DEV
+echo [heji] development auto version patch...
+php artisan heji:release --env=development --bump=patch
+
+:HEJI_PROD
+echo [heji] production auto version minor...
+php artisan heji:release --env=production --bump=minor
+
+php artisan heji:version --show
 
 :start_flow
-echo ÕıÔÚ×¼±¸ Docker ÔËÎ¬ÈİÆ÷...
+echo æ­£åœ¨å‡†å¤‡ Docker è¿ç»´å®¹å™¨...
 docker compose --env-file ".env.example" -f "compose.setup.yaml" run --rm -T --build ops init
 if errorlevel 1 goto failed
 
-echo ÕıÔÚĞŞ¸´ÈÕÖ¾Ä¿Â¼È¨ÏŞ...
+echo æ­£åœ¨ä¿®å¤æ—¥å¿—ç›®å½•æƒé™...
 docker compose --env-file ".env.example" -f "compose.setup.yaml" run --rm -T --entrypoint sh --no-deps ops -c "mkdir -p /srv/heji/var/logs/php /srv/heji/var/logs/nginx /srv/heji/var/logs/postgres /srv/heji/var/logs/redis /srv/heji/var/logs/runtime /srv/heji/var/logs/pgadmin /srv/heji/var/logs/npm /srv/heji/var/logs/tests; chown -R 999:999 /srv/heji/var/logs/redis /srv/heji/var/logs/postgres; chmod -R 777 /srv/heji/var/logs"
 if errorlevel 1 goto failed
 
-if /i "%mode%"=="prod" goto release
-rem Êµ¼Ê²¿Êğ»·¾³ÎÄ¼şÓÉ ops ¶ÁÈ¡£¬Ä¬ÈÏÎª /srv/heji/.env¡£
-rem ÑéÖ¤Ê±Ê¹ÓÃ·¢²¼ÅäÖÃºÍ¿ª·¢µş¼ÓÎÄ¼ş£¬±ÜÃâÔÚÇĞ»»°æ±¾ºó²Å·¢ÏÖÅäÖÃ´íÎó¡£
+if /i "%ENV%"=="prod" goto release
+rem å®é™…éƒ¨ç½²ç¯å¢ƒæ–‡ä»¶ç”± ops è¯»å–ï¼Œé»˜è®¤ä¸º /srv/heji/.envã€‚
+rem éªŒè¯æ—¶ä½¿ç”¨å‘å¸ƒé…ç½®å’Œå¼€å‘å åŠ æ–‡ä»¶ï¼Œé¿å…åœ¨åˆ‡æ¢ç‰ˆæœ¬åæ‰å‘ç°é…ç½®é”™è¯¯ã€‚
 call :dev_compose config --quiet
 if errorlevel 1 goto failed
 
 :release
-echo ÕıÔÚ°´ÏîÄ¿·¢²¼Á÷³Ì¹¹½¨¡¢²âÊÔ²¢Æô¶¯Èı¸öÍøÕ¾...
+echo æ­£åœ¨æŒ‰é¡¹ç›®å‘å¸ƒæµç¨‹æ„å»ºã€æµ‹è¯•å¹¶å¯åŠ¨ä¸‰ä¸ªç½‘ç«™...
 docker compose --env-file ".env.example" -f "compose.setup.yaml" run --rm -T --no-deps ops release
 if errorlevel 1 goto failed
 
-if /i "%mode%"=="prod" goto success
-echo ÕıÔÚÆô¶¯¿ª·¢¹¤¾ß...
+if /i "%ENV%"=="prod" goto success
+echo æ­£åœ¨å¯åŠ¨å¼€å‘å·¥å…·...
 call :dev_compose up -d --wait --no-deps nginx-proxy-manager pgadmin
 if errorlevel 1 goto failed
 
@@ -62,12 +75,12 @@ exit /b 0
 
 :failed
 set "rc=%errorlevel%"
-echo ²Ù×÷Ê§°Ü£¬Çë²é¿´ÉÏ·½´íÎóĞÅÏ¢¡£Ê×´Î²¿ÊğÇë°´ README ³õÊ¼»¯»·¾³²¢ÅäÖÃÖ¤Êé¡£
+echo æ“ä½œå¤±è´¥ï¼Œè¯·æŸ¥çœ‹ä¸Šæ–¹é”™è¯¯ä¿¡æ¯ã€‚é¦–æ¬¡éƒ¨ç½²è¯·æŒ‰ README åˆå§‹åŒ–ç¯å¢ƒå¹¶é…ç½®è¯ä¹¦ã€‚
 popd
 pause
 exit /b %rc%
 
 :dev_compose
-rem /project ÊÇ ops ÈİÆ÷ÖĞµÄÔ´Âë¸ùÄ¿Â¼¡£PGADMIN ±äÁ¿¿ÉÀ´×Ô Windows »·¾³»ò²¿Êğ»·¾³ÎÄ¼ş¡£
+rem /project æ˜¯ ops å®¹å™¨ä¸­çš„æºç æ ¹ç›®å½•ã€‚PGADMIN å˜é‡å¯æ¥è‡ª Windows ç¯å¢ƒæˆ–éƒ¨ç½²ç¯å¢ƒæ–‡ä»¶ã€‚
 docker compose --env-file ".env.example" -f "compose.setup.yaml" run --rm -T --no-deps -e PGADMIN_DEFAULT_EMAIL -e PGADMIN_DEFAULT_PASSWORD ops compose -f /project/compose-dev.yml %*
 exit /b %errorlevel%

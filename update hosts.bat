@@ -11,7 +11,7 @@ if %errorLevel% neq 0 (
 
 set "HOSTS_PATH=%SystemRoot%\System32\drivers\etc\hosts"
 set "BACKUP_PATH=%HOSTS_PATH%.bak"
-set "NEW_ENTRY=127.0.0.1 shop.laravel.demo stock.laravel.demo recipe.laravel.demo"
+set "NEW_ENTRY=127.0.0.1 shop.laravel.demo dev.shop.laravel.demo stock.laravel.demo dev.stock.laravel.demo recipe.laravel.demo dev.recipe.laravel.demo"
 
 :: 2. 备份原 hosts 文件
 copy /y "%HOSTS_PATH%" "%BACKUP_PATH%" >nul
