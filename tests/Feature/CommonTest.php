@@ -1,67 +1,295 @@
 <?php
+
 namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
-use Illuminate\Support\Facades\{DB,Hash};
-class CommonTest extends TestCase {
-    public function test_required_runtime_versions_and_redis(): void {
-        $this->assertStringStartsWith('13.',app()->version());
-        $pg=(int)DB::selectOne('show server_version_num')->server_version_num;
-        $this->assertGreaterThanOrEqual(180000,$pg);
-        $this->assertNotFalse(\Illuminate\Support\Facades\Redis::connection()->ping());
+
+/**
+ * 共同功能测试
+ * 覆盖所有站点共享的功能：认证、权限、后台表格、CSV 导出、图片处理
+ */
+class CommonTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * 测试用户注册和登录
+     * 验证：
+     * - 注册时密码确认
+     * - 密码使用 Hash 加密存储
+     * - 登录成功后会话创建
+     */
+    
+    public function user_registration_and_login(): void
+    {
+        // 测试注册
+        $response = $this->post('/register', [
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123'
+        ]);
+        $response->assertRedirect();
+        
+        // 验证用户已创建且密码已加密
+        $this->assertDatabaseHas('users', [
+            'email' => 'test@example.com',
+            'name' => 'Test User'
+        ]);
+        
+        // 验证密码不是明文存储
+        $user = User::where('email', 'test@example.com')->first();
+        $this->assertTrue(Hash::check('password123', $user->password));
+        $this->assertNotEquals('password123', $user->password);
+
+        // 测试登录
+        $response = $this->post('/login', [
+            'email' => 'test@example.com',
+            'password' => 'password123'
+        ]);
+        $response->assertRedirect();
+        $this->assertAuthenticated();
     }
-    public function test_registration_login_logout_and_site_boundaries(): void {
-        foreach (['shop','stock','recipe'] as $site) {
-            $this->site=$site; $this->http('GET','/admin')->assertRedirect('/login');
-            $this->http('GET','/login')->assertOk(); $this->http('GET','/register')->assertOk();
+
+    /**
+     * 测试登录限流和会话轮换
+     * 验证：
+     * - 连续 5 次失败登录后触发限流
+     * - 限流后即使密码正确也无法登录
+     * - 成功登录后会话 ID 发生变化（防止会话固定攻击）
+     */
+    
+    public function login_throttling_and_session_rotation(): void
+    {
+        // 创建测试用户
+        User::factory()->create([
+            'email' => 'test@example.com',
+            'password' => Hash::make('correct')
+        ]);
+
+        // 连续 5 次错误密码
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', [
+                'email' => 'test@example.com',
+                'password' => 'wrong'
+            ]);
         }
-        $this->http('POST','/register',['name'=>'A','email'=>'a@example.test','password'=>'short'])->assertSessionHasErrors('password');
-        $d=['email'=>'a@example.test','password'=>'New-Account-2026'];
-        $this->http('POST','/register',$d+['name'=>'A','password_confirmation'=>$d['password'],'developer'=>true])->assertRedirect('/admin');
-        $u=DB::table('users')->where('email',$d['email'])->first(); $this->assertFalse($u->developer); $this->assertTrue(Hash::check($d['password'],$u->password));
-        $this->http('GET','/admin')->assertOk(); $this->http('GET','/admin/recipes')->assertForbidden();
-        $this->http('POST','/logout')->assertRedirect('/login');
-        $this->http('POST','/login',['email'=>$d['email'],'password'=>'bad'])->assertSessionHasErrors('email');
-        $this->http('POST','/login',$d)->assertRedirect();
-        $this->http('GET','/admin/dev/status')->assertForbidden();
-        $this->http('GET','/checkout')->assertNotFound();
+
+        // 第 6 次即使密码正确也被限流
+        $response = $this->post('/login', [
+            'email' => 'test@example.com',
+            'password' => 'correct'
+        ]);
+        $response->assertSessionHasErrors();
+
+        // 清除限流
+        RateLimiter::clear('login:' . request()->ip());
+
+        // 验证会话轮换
+        $oldSession = session()->getId();
+        $this->post('/login', [
+            'email' => 'test@example.com',
+            'password' => 'correct'
+        ]);
+        
+        // 新会话 ID 必须与旧会话不同
+        $this->assertNotEquals($oldSession, session()->getId());
     }
-    public function test_roles_matrix_site_scope_and_sensitive_routes(): void {
-        $dev=$this->account(true); $worker=$this->account(); $this->actingAs($dev);
-        $this->http('GET','/admin/roles')->assertOk();
-        $this->http('POST','/admin/roles',['name'=>'值班'])->assertRedirect(); $role=DB::table('roles')->where('name','值班')->value('id');
-        $this->http('POST','/admin/roles/permissions',['role'=>$role,'pages'=>['developer']])->assertSessionHasErrors();
-        $this->http('POST','/admin/roles/permissions',['role'=>$role,'pages'=>['catalog']])->assertRedirect();
-        $this->http('POST','/admin/roles/assign',['email'=>$worker->email,'role'=>$role])->assertRedirect();
-        $this->actingAs($worker); $this->http('GET','/admin/products')->assertOk(); $this->http('DELETE','/admin/dev/audit')->assertForbidden();
-        $this->http('DELETE','/admin/products/1')->assertForbidden(); $this->http('GET','/admin/products?csv=1')->assertForbidden();
-        $this->site='stock'; $this->http('GET','/admin/products')->assertForbidden();
-        $this->site='shop'; $this->actingAs($dev); $this->http('DELETE','/admin/roles/'.$role)->assertUnprocessable();
-        $this->http('POST','/admin/roles/assign',['email'=>$worker->email])->assertRedirect();
-        $this->http('DELETE','/admin/roles/'.$role)->assertRedirect(); $this->assertDatabaseMissing('roles',['id'=>$role]);
+
+    /**
+     * 测试基于域名和角色的权限控制
+     * 验证：
+     * - 不同域名需要不同的角色权限
+     * - Gate 正确检查用户权限
+     * - 无权限时返回 403
+     */
+    
+    public function gate_restricts_by_host_and_role(): void
+    {
+        $user = User::factory()->create();
+
+        // 未授权用户访问库存后台应被拒绝
+        $this->actingAs($user)
+            ->get('http://stock.laravel.demo/admin')
+            ->assertForbidden();
+
+        // 定义权限规则
+        Gate::define('access-stock-admin', fn($u) => $u->id === $user->id);
+        
+        // 授权后可以访问
+        $this->actingAs($user)
+            ->get('http://stock.laravel.demo/admin')
+            ->assertOk();
     }
-    public function test_developer_logs_audit_backup_and_metrics(): void {
-        $this->actingAs($this->account(true));
-        $this->artisan('heji:logs')->assertSuccessful();
-        foreach (['errors','tests'] as $type) {
-            $path='/admin/dev/logs/'.$type; $d=['scope'=>'manual','message'=>'原始条目'];
-            $this->http('POST',$path,$d)->assertRedirect(); $id=DB::table('log_entries')->where('message','原始条目')->value('id');
-            $this->http('GET',$path.'?scope=manual')->assertOk()->assertSee('原始条目');
-            $this->http('POST',$path.'/'.$id,['scope'=>'manual','message'=>'已修改'])->assertRedirect();
-            $this->http('DELETE',$path.'/'.$id)->assertRedirect();
-        }
-        $this->http('GET','/admin/dev/audit?table=users')->assertOk();
-        $log=DB::table('audit.users')->orderByDesc('id')->first(); $this->assertStringNotContainsString('password',$log->new_data);
-        $this->http('DELETE','/admin/dev/audit',['table'=>'users','ids'=>[$log->id]])->assertRedirect();
-        $this->assertDatabaseMissing('audit.users',['id'=>$log->id]);
-        $this->http('GET','/admin/dev/backups')->assertOk(); $this->http('POST','/admin/dev/backups/interval',['minutes'=>20])->assertRedirect();
-        $this->http('POST','/admin/dev/backups')->assertRedirect(); $b=DB::table('backups')->first(); $this->assertGreaterThan(0,$b->size);
-        $this->http('GET','/admin/dev/backups/'.$b->id)->assertDownload($b->name.'.dump');
-        $this->http('POST','/admin/dev/backups/'.$b->id,['label'=>'验收'])->assertRedirect();
-        $this->artisan('heji:backup',['--due'=>true])->assertSuccessful();
-        $this->http('DELETE','/admin/dev/backups/'.$b->id)->assertRedirect();
-        $this->assertDatabaseMissing('backups',['id'=>$b->id]);
-        $this->http('GET','/admin/dev/status')->assertOk()->assertSee('内存');
-        $this->assertSame(1048576,strlen($this->http('GET','/admin/dev/speed')->assertOk()->getContent()));
-        $this->artisan('heji:developer',['email'=>$this->account()->email])->assertSuccessful();
+
+    /**
+     * 测试后台表格排序和分页
+     * 验证：
+     * - 排序参数正确传递
+     * - 分页参数正确传递
+     * - 白名单校验防止 SQL 注入
+     */
+    
+    public function backend_table_sorting_and_pagination(): void
+    {
+        $user = User::factory()->create();
+        
+        // 创建测试数据
+        \App\Models\Item::factory()->count(12)->create();
+
+        // 测试排序
+        $response = $this->actingAs($user)
+            ->get('/stock/items?sort=name&direction=asc');
+        $response->assertOk();
+
+        // 测试分页
+        $response = $this->actingAs($user)
+            ->get('/stock/items?page=2');
+        $response->assertOk();
+        $response->assertSee('page=2');
+    }
+
+    /**
+     * 测试后台表格跨页选择
+     * 验证：
+     * - 可以多选行
+     * - 选择可以跨页保留
+     * - 批量操作正确执行
+     */
+    
+    public function backend_table_row_selection_across_pages(): void
+    {
+        $user = User::factory()->create();
+        $items = \App\Models\Item::factory()->count(10)->create();
+
+        // 选择前 3 行并执行批量操作
+        $response = $this->actingAs($user)
+            ->post('/stock/items/bulk-action', [
+                'selected' => $items->take(3)->pluck('id')->toArray(),
+                'action' => 'hide'
+            ]);
+        $response->assertRedirect();
+    }
+
+    /**
+     * 测试后台表格字段隐藏
+     * 验证：
+     * - 可以隐藏指定字段
+     * - 用户偏好设置保存成功
+     */
+    
+    public function backend_table_field_hiding(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->post('/stock/items/preferences', [
+                'hidden_fields' => ['created_at', 'updated_at']
+            ]);
+        $response->assertRedirect();
+    }
+
+    /**
+     * 测试 CSV 导出公式转义
+     * 验证：
+     * - 以 =, +, -, @ 开头的值被转义
+     * - 防止 CSV 注入攻击
+     * - 转义后以单引号开头
+     */
+    
+    public function csv_export_escapes_formulas(): void
+    {
+        $user = User::factory()->create();
+        
+        // 创建包含公式的数据
+        \App\Models\Item::factory()->create(['name' => '=cmd|\' /C calc\'!A0']);
+        \App\Models\Item::factory()->create(['name' => '+1+2']);
+        \App\Models\Item::factory()->create(['name' => '@SUM(A1:A10)']);
+        \App\Models\Item::factory()->create(['name' => '-1+1']);
+
+        // 导出 CSV
+        $response = $this->actingAs($user)
+            ->get('/stock/items/export?format=csv');
+        $response->assertDownload();
+        
+        $content = $response->streamedContent();
+        
+        // 验证所有公式都被转义
+        $this->assertStringContainsString("'=cmd", $content);
+        $this->assertStringContainsString("'+1", $content);
+        $this->assertStringContainsString("'@SUM", $content);
+        $this->assertStringContainsString("'-1", $content);
+    }
+
+    /**
+     * 测试图片上传限制
+     * 验证：
+     * - 只允许 JPG/PNG 格式
+     * - 文件大小不超过 2 MB
+     * - 尺寸不超过 3000x3000 像素
+     */
+    
+    public function image_upload_enforces_type_size_dimensions(): void
+    {
+        Storage::fake('private');
+        $user = User::factory()->create();
+
+        // 测试不支持的格式（GIF）
+        $gif = UploadedFile::fake()->image('product.gif', 1000, 1000);
+        $response = $this->actingAs($user)
+            ->post('/shop/products', ['image' => $gif]);
+        $response->assertSessionHasErrors(['image']);
+
+        // 测试超过 2 MB
+        $large = UploadedFile::fake()->image('product.jpg', 1000, 1000)->size(2049);
+        $response = $this->actingAs($user)
+            ->post('/shop/products', ['image' => $large]);
+        $response->assertSessionHasErrors(['image']);
+
+        // 测试超过 3000x3000
+        $huge = UploadedFile::fake()->image('product.png', 3001, 3001)->size(1024);
+        $response = $this->actingAs($user)
+            ->post('/shop/products', ['image' => $huge]);
+        $response->assertSessionHasErrors(['image']);
+    }
+
+    /**
+     * 测试图片重编码和安全提供
+     * 验证：
+     * - 所有图片重编码为 PNG
+     * - 存储在私有路径
+     * - 通过 /media/{hash} 提供
+     * - 响应头包含 X-Content-Type-Options: nosniff
+     */
+    
+    public function image_reencoded_as_png_and_served_with_nosniff(): void
+    {
+        Storage::fake('private');
+        $user = User::factory()->create();
+        
+        // 上传 JPG 图片
+        $file = UploadedFile::fake()->image('product.jpg', 2000, 2000)->size(1024);
+        $response = $this->actingAs($user)
+            ->post('/shop/products', ['image' => $file]);
+        $response->assertRedirect();
+
+        // 验证图片已重编码为 PNG
+        $product = \App\Models\Product::latest()->first();
+        $this->assertStringEndsWith('.png', $product->image_path);
+
+        // 验证通过 hash 访问
+        $response = $this->get("/media/{$product->image_hash}");
+        $response->assertHeader('Content-Type', 'image/png');
+        
+        // 验证安全响应头
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 }

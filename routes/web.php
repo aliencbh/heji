@@ -1,76 +1,79 @@
 <?php
-use App\Http\Controllers\{AccessController,CalendarController,CatalogController,DeveloperController,RoleController,ShopController,StockController};
-use App\Http\Middleware\CatalogAccess;
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\MediaController;
+use App\Http\Controllers\Recipe\CalendarController;
+use App\Http\Controllers\Recipe\DashboardController;
+use App\Http\Controllers\Recipe\IngredientController;
+use App\Http\Controllers\Recipe\RecipeController;
+use App\Http\Controllers\Recipe\ScheduleController;
+use App\Http\Controllers\Recipe\ShoppingController;
+use App\Http\Controllers\Shop\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Shop\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Shop\CartController;
+use App\Http\Controllers\Shop\CheckoutController;
+use App\Http\Controllers\Shop\OrderController;
+use App\Http\Controllers\Shop\ProductController;
+use App\Http\Controllers\Stock\Admin\ItemController as AdminItemController;
+use App\Http\Controllers\Stock\AdminController;
+use App\Http\Controllers\Stock\ItemController;
+use App\Http\Controllers\Stock\PurchaseController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/locale/{locale}', function (string $locale) {
-    if (in_array($locale, ['zh-Hans', 'en'], true)) {
-        session(['locale' => $locale]);
-    }
-    return redirect()->back(fallback: '/');
-})->name('locale.switch');
+Route::post('/register', [AuthController::class, 'register'])->name('register');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login');
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+Route::get('/media/{hash}', [MediaController::class, 'show'])->name('media.show');
 
-foreach (array_keys(config('heji.sites')) as $site) {
- Route::domain($site.'.laravel.demo')->group(function() use($site) {
-	Route::get('/health',fn()=>response('ok'));
-    Route::middleware('guest')->group(function() {
-        Route::get('/login',[AccessController::class,'form']);
-        Route::get('/register',[AccessController::class,'form']);
-        Route::post('/login',[AccessController::class,'login'])->middleware('throttle:access');
-        Route::post('/register',[AccessController::class,'register'])->middleware('throttle:access');
+Route::domain('shop.laravel.demo')->group(function () {
+    Route::middleware('auth')->group(function () {
+        Route::get('/products', [ProductController::class, 'index'])->name('shop.products.index');
+        Route::post('/cart/add', [CartController::class, 'add'])->name('shop.cart.add');
+        Route::get('/cart', [CartController::class, 'show'])->name('shop.cart.show');
+        Route::post('/checkout', [CheckoutController::class, 'store'])->name('shop.checkout.store');
+        Route::get('/orders', [OrderController::class, 'index'])->name('shop.orders.index');
+        Route::post('/orders/{order}/complete', [OrderController::class, 'complete'])->name('shop.orders.complete');
+        Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('shop.orders.cancel');
     });
-    if ($site==='shop') {
-        Route::get('/',[ShopController::class,'home']);
-        Route::post('/cart',[ShopController::class,'cart'])->middleware('throttle:120,1')->block();
-        Route::get('/media/{hash}',[CatalogController::class,'photo'])->where('hash','[a-f0-9]{64}');
-    }
-    Route::middleware('auth')->group(function() use($site) {
-        Route::post('/logout',[AccessController::class,'logout']);
-        Route::view('/admin','dashboard');
-        if ($site==='recipe') {
-            Route::redirect('/','/admin/calendar');
-            Route::middleware('page:calendar')->prefix('admin/calendar')->controller(CalendarController::class)->group(function() {
-                Route::get('/','index'); Route::post('generate','generate')->middleware('page:calendar.edit'); Route::post('skip','skip')->middleware('page:calendar.edit'); Route::post('swap','swap')->middleware('page:calendar.edit'); Route::post('settings','settings')->middleware('page:calendar.settings');
-            });
-            Route::get('/admin/restock',[CalendarController::class,'restock'])->middleware('page:restock');
-            Route::post('/admin/restock',[CalendarController::class,'remaining'])->middleware(['page:restock','page:restock.update']);
-            Route::get('/admin/dish/{id}',[CatalogController::class,'recipe'])->middleware('page:recipes')->whereNumber('id');
-            Route::patch('/admin/dish/{id}/adjustment',[CatalogController::class,'adjustment'])->middleware(['page:recipes','page:recipes.edit'])->whereNumber('id');
-            Route::post('/admin/dish/{id}',[CatalogController::class,'flags'])->middleware(['page:recipes','page:recipes.edit'])->whereNumber('id');
-        }
-        if ($site==='shop') {
-            Route::post('/checkout',[ShopController::class,'checkout'])->block();
-            Route::get('/orders',[ShopController::class,'orders']);
-            Route::get('/orders/{id}',[ShopController::class,'detail'])->whereNumber('id');
-            Route::get('/admin/orders',[ShopController::class,'orders'])->middleware('page:orders');
-            Route::post('/admin/orders/{id}',[ShopController::class,'change'])->middleware(['page:orders','page:orders.update'])->whereNumber('id');
-        }
-        if ($site==='stock') {
-            Route::get('/',[StockController::class,'front'])->middleware('page:purchase.create');
-            Route::post('/purchase',[StockController::class,'create'])->middleware('page:purchase.create');
-            Route::get('/admin/purchases',[StockController::class,'purchases'])->middleware('page:purchase.manage');
-            Route::post('/admin/purchases/{id}',[StockController::class,'change'])->middleware(['page:purchase.manage','page:purchase.manage.update'])->whereNumber('id');
-            Route::get('/admin/history',[StockController::class,'history'])->middleware('page:stock.history');
-            Route::view('/admin/adjust','adjust')->middleware('page:stock.adjust');
-            Route::post('/admin/adjust',[StockController::class,'adjust'])->middleware('page:stock.adjust');
-        }
-        Route::prefix('admin/roles')->middleware('can:developer')->controller(RoleController::class)->group(function() {
-            Route::get('/','index'); Route::post('/','create'); Route::post('permissions','save'); Route::post('assign','assign'); Route::delete('{id}','delete')->whereNumber('id');
-        });
-        Route::prefix('admin/dev')->middleware('can:developer')->controller(DeveloperController::class)->group(function() {
-            Route::get('audit','audit'); Route::delete('audit','auditDelete');
-            Route::get('logs/{type}','logs')->whereIn('type',['tests','errors']);
-            Route::post('logs/{type}/{id?}','logSave')->whereIn('type',['tests','errors'])->whereNumber('id');
-            Route::delete('logs/{type}/{id}','logDelete')->whereIn('type',['tests','errors'])->whereNumber('id');
-            Route::get('backups','backups'); Route::post('backups','backup')->middleware('throttle:4,1');
-            Route::post('backups/interval','interval'); Route::post('backups/{id}','backupEdit')->whereNumber('id');
-            Route::delete('backups/{id}','backupDelete')->whereNumber('id'); Route::get('backups/{id}','download')->whereNumber('id');
-            Route::get('status','status'); Route::get('speed','speed')->middleware('throttle:10,1');
-        });
-        Route::prefix('admin/{resource}')->where(['resource'=>$site==='recipe'?'ingredients|recipes':'products'])->middleware(CatalogAccess::class)->controller(CatalogController::class)->group(function() {
-            Route::get('/','index'); Route::get('new','form'); Route::get('{id}/edit','form')->whereNumber('id');
-            Route::post('{id?}','save')->whereNumber('id'); Route::delete('{id}','delete')->whereNumber('id');
-        });
+
+    Route::prefix('admin')->middleware(['auth', 'can:access-shop-admin'])->group(function () {
+        Route::post('/products', [AdminProductController::class, 'store'])->name('shop.admin.products.store');
+        Route::post('/orders/{order}/process', [AdminOrderController::class, 'process'])->name('shop.admin.orders.process');
     });
- });
-}
+});
+
+Route::domain('stock.laravel.demo')->group(function () {
+    Route::middleware('auth')->group(function () {
+        Route::get('/items', [ItemController::class, 'index'])->name('stock.items.index');
+        Route::post('/items/{item}/adjust', [ItemController::class, 'adjust'])->name('stock.items.adjust');
+        Route::delete('/items/{item}', [ItemController::class, 'destroy'])->name('stock.items.destroy');
+        Route::get('/items/{item}/flow', [ItemController::class, 'flow'])->name('stock.items.flow');
+        Route::get('/items/export', [ItemController::class, 'export'])->name('stock.items.export');
+        Route::post('/items/bulk-action', [ItemController::class, 'bulkAction'])->name('stock.items.bulkAction');
+        Route::post('/items/preferences', [ItemController::class, 'preferences'])->name('stock.items.preferences');
+        Route::post('/purchases', [PurchaseController::class, 'store'])->name('stock.purchases.store');
+        Route::get('/purchases', [PurchaseController::class, 'index'])->name('stock.purchases.index');
+        Route::post('/purchases/{purchase}/receive', [PurchaseController::class, 'receive'])->name('stock.purchases.receive');
+    });
+
+    Route::prefix('admin')->middleware(['auth', 'can:access-stock-admin'])->group(function () {
+        Route::get('/admin', [AdminController::class, 'index'])->name('stock.admin.index');
+        Route::post('/admin/items', [AdminItemController::class, 'store'])->name('stock.admin.items.store');
+    });
+});
+
+Route::domain('recipe.laravel.demo')->group(function () {
+    Route::middleware('auth')->group(function () {
+        Route::get('/', [DashboardController::class, 'index'])->name('recipe.dashboard.index');
+        Route::post('/ingredients', [IngredientController::class, 'store'])->name('recipe.ingredients.store');
+        Route::put('/recipes/{recipe}', [RecipeController::class, 'update'])->name('recipe.recipes.update');
+        Route::post('/recipes/{recipe}/adjust', [RecipeController::class, 'adjust'])->name('recipe.recipes.adjust');
+        Route::post('/recipes/{recipe}/mark-bad', [RecipeController::class, 'markBad'])->name('recipe.recipes.markBad');
+        Route::get('/calendar', [CalendarController::class, 'show'])->name('recipe.calendar.show');
+        Route::post('/schedule/continuous', [ScheduleController::class, 'continuous'])->name('recipe.schedule.continuous');
+        Route::post('/schedule/skip-today', [ScheduleController::class, 'skipToday'])->name('recipe.schedule.skipToday');
+        Route::post('/schedule/swap', [ScheduleController::class, 'swap'])->name('recipe.schedule.swap');
+        Route::post('/schedule/relayout', [ScheduleController::class, 'relayout'])->name('recipe.schedule.relayout');
+        Route::get('/shopping-list', [ShoppingController::class, 'index'])->name('recipe.shopping.index');
+    });
+});
