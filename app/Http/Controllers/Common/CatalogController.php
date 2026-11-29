@@ -1,5 +1,5 @@
 <?php
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Common;
 use App\Services\Calendar;
 use App\Support\Grid;
 use Illuminate\Database\QueryException;
@@ -7,11 +7,19 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB,Storage};
 use Illuminate\Validation\{Rule,ValidationException};
 class CatalogController {
+/**
+ * 获取资源字段定义
+ * 返回商品、食材、食谱的字段映射
+ */
     public static function fields() { return [
         'products'=>['name'=>__('messages.grid_name'),'sku'=>__('messages.grid_sku'),'price'=>__('messages.grid_price'),'active'=>__('messages.grid_active'),'description'=>__('messages.grid_description')],
         'ingredients'=>['name'=>__('messages.grid_ingredient_name'),'unit'=>__('messages.grid_unit'),'notes'=>__('messages.grid_notes'),'weekly'=>__('messages.grid_weekly'),'storable'=>__('messages.grid_storable'),'marinate'=>__('messages.grid_marinate'),'vacuum'=>__('messages.grid_vacuum'),'storage'=>__('messages.grid_storage'),'reserve'=>__('messages.grid_reserve'),'remaining'=>__('messages.grid_remaining')],
         'recipes'=>['name'=>__('messages.grid_recipe_name'),'kind'=>__('messages.grid_kind'),'family'=>__('messages.grid_family'),'method'=>__('messages.grid_method'),'adjustment'=>__('messages.grid_adjustment'),'tasty'=>__('messages.grid_tasty'),'cooked'=>__('messages.grid_cooked')]
     ]; }
+/**
+ * 显示资源列表
+ * 支持分页、排序、导出 CSV
+ */
     public function index(Request $r,string $resource) {
         $cols=['id'=>__('messages.grid_id')]+self::fields()[$resource];
         if ($resource==='products') $cols['stock']=__('messages.grid_stock');
@@ -23,12 +31,20 @@ class CatalogController {
         return Grid::show($r,DB::table($resource),$cols,['products'=>__('messages.grid_products_title'),'ingredients'=>__('messages.grid_ingredients_title'),'recipes'=>__('messages.grid_recipes_title')][$resource],
             $opts);
     }
+/**
+ * 显示资源表单
+ * 新增或编辑，食谱需要加载食材列表
+ */
     public function form(string $resource,?int $id=null) {
         $row=$id?DB::table($resource)->where('id',$id)->firstOrFail():null;
         $items=$resource==='recipes'?DB::table('ingredients')->orderBy('name')->get():collect();
         $quantities=$resource==='recipes' && $id?DB::table('recipe_items')->where('recipe_id',$id)->pluck('quantity','ingredient_id'):collect();
         return view('edit',['resource'=>$resource,'fields'=>self::fields()[$resource],'row'=>$row,'items'=>$items,'quantities'=>$quantities]);
     }
+/**
+ * 保存资源
+ * 验证字段、处理图片、同步食谱食材、清理失效的排期
+ */
     public function save(Request $r,string $resource,?int $id=null) {
         $unique=fn($field)=>Rule::unique($resource,$field)->ignore($id);
         $quantity='required|numeric|decimal:0,3|between:0,999999999.999';
@@ -74,6 +90,10 @@ class CatalogController {
         });
         return redirect('/admin/'.$resource)->with('ok',__('messages.saved_msg'));
     }
+/**
+ * 删除资源
+ * 受外键保护，被引用时返回错误
+ */
     public function delete(string $resource,int $id) {
         try {
             DB::transaction(function() use($resource,$id) {
@@ -86,14 +106,25 @@ class CatalogController {
         }
         return redirect('/admin/'.$resource)->with('ok',__('messages.record_deleted'));
     }
+/**
+ * 显示食谱详情
+ * 加载食谱信息和关联的食材
+ */
     public function recipe(int $id) {
         return view('recipe',['recipe'=>DB::table('recipes')->where('id',$id)->firstOrFail(),'items'=>DB::table('recipe_items as ri')->join('ingredients as i','i.id','=','ri.ingredient_id')->where('recipe_id',$id)->select('i.*','ri.quantity')->orderBy('name')->get()]);
     }
+/**
+ * 保存食谱调整说明
+ */
     public function adjustment(Request $r,int $id) {
         $data=$r->validate(['adjustment'=>'present|nullable|string|max:3000']);
         abort_unless(DB::table('recipes')->where('id',$id)->update($data),404);
         return redirect('/admin/dish/'.$id)->with('ok',__('messages.save_adjust_record_msg'));
     }
+/**
+ * 更新食谱标记
+ * 好吃/已煮过，标记不好吃时清理未来排期
+ */
     public function flags(Request $r,int $id) {
         $d=$r->validate(['tasty'=>'required_without:cooked|boolean','cooked'=>'required_without:tasty|boolean']);
         DB::transaction(function() use($id,$d) {
@@ -102,6 +133,10 @@ class CatalogController {
             if (isset($d['tasty']) && !$d['tasty']) DB::table('meals')->where('recipe_id',$id)->where('day','>=',today()->toDateString())->delete();
         }); return back();
     }
+/**
+ * 提供商品图片访问
+ * 设置安全响应头防止 MIME 嗅探
+ */
     public function photo(string $hash) {
         $path=Storage::disk('local')->path('products/'.$hash.'.png');
         abort_unless(is_file($path),404); return response()->file($path,['Content-Type'=>'image/png','X-Content-Type-Options'=>'nosniff']);
