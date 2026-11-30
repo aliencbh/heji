@@ -44,7 +44,7 @@ services:
       HEJI_ENV_FILE: /srv/heji/.env
       HEJI_VAR: /srv/heji/var
     volumes:
-      - .:/project:ro
+      - .:/project:rw
       - .:/srv/heji:rw
       - /var/run/docker.sock:/var/run/docker.sock
     security_opt: [no-new-privileges:true]
