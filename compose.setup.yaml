@@ -11,7 +11,7 @@ services:
       HEJI_ENV_FILE: /config/.env
       HEJI_VAR: /config/var
     volumes:
-      - ${HEJI_CONFIG_DIR:-/srv/heji}:/config
+      - ./developer${HEJI_CONFIG_DIR:-/srv/heji}:/config
   dependencies:
     build: {<<: *build, target: dependencies}
     network_mode: none
@@ -40,12 +40,12 @@ services:
     working_dir: /project
     environment:
       HEJI_SOURCE_DIR: /project
-      HEJI_CONFIG_DIR: /srv/heji
-      HEJI_ENV_FILE: /srv/heji/.env
-      HEJI_VAR: /srv/heji/var
+      HEJI_CONFIG_DIR: ${HEJI_CONFIG_DIR:-/srv/heji}
+      HEJI_ENV_FILE: ${HEJI_ENV_FILE:-${HEJI_CONFIG_DIR:-/srv/heji}/.env}
+      HEJI_VAR: ${HEJI_VAR:-${HEJI_CONFIG_DIR:-/srv/heji}/var}
     volumes:
-      - .:/project:rw
-      - .:/srv/heji:rw
+      - ./developer:/project:rw
+      - ./developer${HEJI_CONFIG_DIR:-/srv/heji}:${HEJI_CONFIG_DIR:-/srv/heji}
       - /var/run/docker.sock:/var/run/docker.sock
     security_opt: [no-new-privileges:true]
   logs-image:
