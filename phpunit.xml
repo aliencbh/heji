@@ -7,9 +7,17 @@
     <testsuites>
         <testsuite name="Unit">
             <directory>tests/Unit</directory>
+            <directory>tests/common/Unit</directory>
+            <directory>tests/shop/Unit</directory>
+            <directory>tests/stock/Unit</directory>
+            <directory>tests/recipe/Unit</directory>
         </testsuite>
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
+            <directory>tests/common/Feature</directory>
+            <directory>tests/shop/Feature</directory>
+            <directory>tests/stock/Feature</directory>
+            <directory>tests/recipe/Feature</directory>
         </testsuite>
     </testsuites>
     <source>

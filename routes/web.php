@@ -19,3 +19,7 @@ Route::middleware(['auth'])->group(function () {
 });
 
 require __DIR__.'/settings.php';
+require __DIR__.'/common/web.php';
+require __DIR__.'/shop/web.php';
+require __DIR__.'/stock/web.php';
+require __DIR__.'/recipe/web.php';
