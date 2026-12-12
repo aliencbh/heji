@@ -85,6 +85,12 @@ final class SiteApplication extends Application
                     $config->get('cache'),
                 );
 
+                SiteCookieGuard::assertSafe(
+                    $this->profile,
+                    $config->get('session'),
+                    $config->get('app'),
+                );
+
                 // Selected sites expose only their validated named SQL connection.
                 $config->set('database.connections', ['pgsql' => $connection]);
             } elseif ($config->get('heji.profile') !== null) {

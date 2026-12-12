@@ -18,14 +18,7 @@ function hejiProfileBootstrap(string|false $profile, array $files = [], array $o
         $filesystem->copy($root.'/config/database.php', $base.'/config/database.php');
         $filesystem->copy($root.'/config/session.php', $base.'/config/session.php');
         $filesystem->copy($root.'/config/cache.php', $base.'/config/cache.php');
-        $filesystem->put($base.'/config/app.php', <<<'CONFIG'
-<?php
-return [
-    'env' => env('APP_ENV', 'production'),
-    'debug' => (bool) env('APP_DEBUG', false),
-    'timezone' => 'UTC',
-];
-CONFIG);
+        $filesystem->copy($root.'/config/app.php', $base.'/config/app.php');
         foreach ($files as $name => $contents) {
             $filesystem->put($base.'/'.$name, $contents);
         }
@@ -71,6 +64,16 @@ SCRIPT;
                 'HEJI_SITE_PROFILE' => $profile,
                 'APP_ENV' => false,
                 'APP_DEBUG' => false,
+                'APP_KEY' => false,
+                'APP_PREVIOUS_KEYS' => false,
+                'APP_URL' => false,
+                'SESSION_COOKIE' => false,
+                'SESSION_DOMAIN' => false,
+                'SESSION_PATH' => false,
+                'SESSION_SECURE_COOKIE' => false,
+                'SESSION_HTTP_ONLY' => false,
+                'SESSION_SAME_SITE' => false,
+                'SESSION_PARTITIONED_COOKIE' => false,
                 'APP_RUNNING_IN_CONSOLE' => false,
                 'APP_CONFIG_CACHE' => false,
                 'APP_ROUTES_CACHE' => false,
@@ -155,16 +158,28 @@ function hejiSiteRedisDotenv(string $profile): string
         ."REDIS_PREFIX={$redis['options']['prefix']}\nREDIS_DB={$redis['default']['database']}\nREDIS_CACHE_DB={$redis['cache']['database']}\n";
 }
 
-function hejiSiteSessionDotenv(): string
+function hejiSiteCookieKeyFixture(string $profile): string
 {
-    return "SESSION_DRIVER=redis\nSESSION_STORE=redis_session\nSESSION_CONNECTION=default\nSESSION_LIFETIME=120\nSESSION_ENCRYPT=true\n";
+    return 'base64:'.base64_encode(hash('sha256', 'fixture-only-'.$profile, true));
 }
 
-function hejiSiteSessionFixture(): array
+function hejiSiteSessionDotenv(string $profile): string
+{
+    $cookie = 'heji_'.str_replace('.', '_', $profile).'_session';
+    $key = hejiSiteCookieKeyFixture($profile);
+
+    return "SESSION_DRIVER=redis\nSESSION_STORE=redis_session\nSESSION_CONNECTION=default\nSESSION_LIFETIME=120\nSESSION_ENCRYPT=true\n"
+        ."SESSION_COOKIE={$cookie}\nSESSION_DOMAIN=null\nSESSION_PATH=/\nSESSION_SECURE_COOKIE=true\nSESSION_HTTP_ONLY=true\nSESSION_SAME_SITE=lax\nSESSION_PARTITIONED_COOKIE=false\n"
+        ."APP_KEY={$key}\nAPP_PREVIOUS_KEYS=\nAPP_URL=https://example.invalid\n";
+}
+
+function hejiSiteSessionFixture(string $profile): array
 {
     return [
         'driver' => 'redis', 'store' => 'redis_session', 'connection' => 'default',
         'lifetime' => 120, 'encrypt' => true, 'serialization' => 'json',
+        'cookie' => 'heji_'.str_replace('.', '_', $profile).'_session', 'domain' => null,
+        'path' => '/', 'secure' => true, 'http_only' => true, 'same_site' => 'lax', 'partitioned' => false,
     ];
 }
 
@@ -185,7 +200,7 @@ function hejiSiteSessionCacheFixture(): array
 it('bootstraps each site from exactly its selected dotenv file', function (string $profile, string $environment, bool $debug) {
     $process = hejiProfileBootstrap($profile, [
         '.env' => "APP_ENV=testing\nAPP_DEBUG=false\n",
-        '.env.'.$profile => 'APP_ENV='.$environment."\nAPP_DEBUG=".($debug ? 'true' : 'false')."\n".hejiSiteDatabaseFixture($profile).hejiSiteRedisDotenv($profile).hejiSiteSessionDotenv(),
+        '.env.'.$profile => 'APP_ENV='.$environment."\nAPP_DEBUG=".($debug ? 'true' : 'false')."\n".hejiSiteDatabaseFixture($profile).hejiSiteRedisDotenv($profile).hejiSiteSessionDotenv($profile),
     ], ['APP_CONFIG_CACHE' => 'bootstrap/cache/unsafe.php']);
 
     expect($process->getExitCode())->toBe(0);
@@ -262,9 +277,13 @@ it('accepts only a matching profile cache and ignores the default config cache',
         '.env.shop' => "APP_ENV=production\nAPP_DEBUG=false\n",
         'bootstrap/cache/config.php' => '<?php throw new RuntimeException("Default cache must not be loaded");',
         'bootstrap/cache/shop-config.php' => '<?php return '.var_export([
-            'app' => ['env' => 'production', 'debug' => false, 'timezone' => 'UTC'],
+            'app' => [
+                'env' => 'production', 'debug' => false, 'timezone' => 'UTC',
+                'url' => 'https://example.invalid', 'cipher' => 'AES-256-CBC',
+                'key' => hejiSiteCookieKeyFixture('shop'), 'previous_keys' => [],
+            ],
             'heji' => ['profile' => 'shop'],
-            'session' => hejiSiteSessionFixture(),
+            'session' => hejiSiteSessionFixture('shop'),
             'cache' => hejiSiteSessionCacheFixture(),
             'database' => [
                 'default' => 'pgsql',
@@ -291,6 +310,16 @@ it('accepts only a matching profile cache and ignores the default config cache',
     $process = hejiProfileBootstrap('shop', $files);
     expect($process->getExitCode())->not->toBe(0);
     expect($process->getErrorOutput())->toContain('Site session configuration mismatch');
+
+    $files['bootstrap/cache/shop-config.php'] = str_replace("'heji_shop_session'", "'heji_stock_session'", $validCache);
+    $process = hejiProfileBootstrap('shop', $files);
+    expect($process->getExitCode())->not->toBe(0);
+    expect($process->getErrorOutput())->toContain('Site cookie configuration mismatch');
+
+    $files['bootstrap/cache/shop-config.php'] = str_replace(hejiSiteCookieKeyFixture('shop'), 'invalid-key', $validCache);
+    $process = hejiProfileBootstrap('shop', $files);
+    expect($process->getExitCode())->not->toBe(0);
+    expect($process->getErrorOutput())->toContain('Site cookie configuration mismatch');
 
     $files['bootstrap/cache/shop-config.php'] = str_replace("'shop'", "'stock'", $validCache);
     $process = hejiProfileBootstrap('shop', $files);
@@ -332,7 +361,11 @@ it('rejects cross-site SQL settings even in a matching configuration cache', fun
     $process = hejiProfileBootstrap('shop', [
         '.env.shop' => "APP_ENV=production\nAPP_DEBUG=false\n".hejiSiteDatabaseFixture('shop'),
         'bootstrap/cache/shop-config.php' => '<?php return '.var_export([
-            'app' => ['env' => 'production', 'debug' => false, 'timezone' => 'UTC'],
+            'app' => [
+                'env' => 'production', 'debug' => false, 'timezone' => 'UTC',
+                'url' => 'https://example.invalid', 'cipher' => 'AES-256-CBC',
+                'key' => hejiSiteCookieKeyFixture('shop'), 'previous_keys' => [],
+            ],
             'heji' => ['profile' => 'shop'],
             'database' => [
                 'default' => 'pgsql',
@@ -382,7 +415,11 @@ it('rejects wrong Redis settings in an otherwise matching site cache', function 
     $process = hejiProfileBootstrap('shop', [
         '.env.shop' => "APP_ENV=production\nAPP_DEBUG=false\n".hejiSiteDatabaseFixture('shop').hejiSiteRedisDotenv('shop'),
         'bootstrap/cache/shop-config.php' => '<?php return '.var_export([
-            'app' => ['env' => 'production', 'debug' => false, 'timezone' => 'UTC'],
+            'app' => [
+                'env' => 'production', 'debug' => false, 'timezone' => 'UTC',
+                'url' => 'https://example.invalid', 'cipher' => 'AES-256-CBC',
+                'key' => hejiSiteCookieKeyFixture('shop'), 'previous_keys' => [],
+            ],
             'heji' => ['profile' => 'shop'],
             'database' => [
                 'default' => 'pgsql',
@@ -399,10 +436,9 @@ it('rejects wrong Redis settings in an otherwise matching site cache', function 
     expect($process->getErrorOutput())->toContain('Site Redis configuration mismatch');
 });
 
-
 it('rejects unsafe Session environment overrides before providers load', function (array $overrides) {
     $process = hejiProfileBootstrap('shop.dev', [
-        '.env.shop.dev' => "APP_ENV=local\nAPP_DEBUG=true\n".hejiSiteDatabaseFixture('shop.dev').hejiSiteRedisDotenv('shop.dev').hejiSiteSessionDotenv(),
+        '.env.shop.dev' => "APP_ENV=local\nAPP_DEBUG=true\n".hejiSiteDatabaseFixture('shop.dev').hejiSiteRedisDotenv('shop.dev').hejiSiteSessionDotenv('shop.dev'),
     ], $overrides);
 
     expect($process->getExitCode())->not->toBe(0);
@@ -414,4 +450,25 @@ it('rejects unsafe Session environment overrides before providers load', functio
     'wrong lifetime' => [['SESSION_LIFETIME' => '60']],
     'unencrypted session' => [['SESSION_ENCRYPT' => 'false']],
     'session store as default cache' => [['CACHE_STORE' => 'redis_session']],
+]);
+
+
+it('rejects unsafe Cookie and encryption environment overrides before providers load', function (array $overrides) {
+    $process = hejiProfileBootstrap('shop.dev', [
+        '.env.shop.dev' => "APP_ENV=local\nAPP_DEBUG=true\n".hejiSiteDatabaseFixture('shop.dev').hejiSiteRedisDotenv('shop.dev').hejiSiteSessionDotenv('shop.dev'),
+    ], $overrides);
+
+    expect($process->getExitCode())->not->toBe(0);
+    expect($process->getErrorOutput())->toContain('Site cookie configuration mismatch');
+})->with([
+    'cross-site cookie' => [['SESSION_COOKIE' => 'heji_stock_session']],
+    'domain cookie' => [['SESSION_DOMAIN' => '.example.invalid']],
+    'wrong path' => [['SESSION_PATH' => '/admin']],
+    'insecure cookie' => [['SESSION_SECURE_COOKIE' => 'false']],
+    'script-accessible cookie' => [['SESSION_HTTP_ONLY' => 'false']],
+    'wrong SameSite' => [['SESSION_SAME_SITE' => 'none']],
+    'partitioned cookie' => [['SESSION_PARTITIONED_COOKIE' => 'true']],
+    'empty application key' => [['APP_KEY' => '']],
+    'previous key' => [['APP_PREVIOUS_KEYS' => 'base64:'.base64_encode(str_repeat('x', 32))]],
+    'HTTP application URL' => [['APP_URL' => 'http://example.invalid']],
 ]);
