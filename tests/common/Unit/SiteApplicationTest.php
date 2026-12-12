@@ -15,6 +15,7 @@ function hejiProfileBootstrap(string|false $profile, array $files = [], array $o
 
     try {
         $filesystem->copy($root.'/config/heji.php', $base.'/config/heji.php');
+        $filesystem->copy($root.'/config/database.php', $base.'/config/database.php');
         $filesystem->put($base.'/config/app.php', <<<'CONFIG'
 <?php
 return [
@@ -42,6 +43,8 @@ try {
         'environment' => $app['config']->get('app.env'),
         'debug' => $app['config']->get('app.debug'),
         'cached' => $app->configurationIsCached(),
+        'database' => $app['config']->get('database.connections.pgsql.database'),
+        'connections' => array_keys($app['config']->get('database.connections', [])),
         'cache' => basename($app->getCachedConfigPath()),
         'routes' => basename($app->getCachedRoutesPath()),
         'events' => basename($app->getCachedEventsPath()),
@@ -66,6 +69,13 @@ SCRIPT;
                 'APP_EVENTS_CACHE' => false,
                 'APP_SERVICES_CACHE' => false,
                 'APP_PACKAGES_CACHE' => false,
+                'DB_CONNECTION' => false,
+                'DB_HOST' => false,
+                'DB_PORT' => false,
+                'DB_DATABASE' => false,
+                'DB_USERNAME' => false,
+                'DB_PASSWORD' => false,
+                'DB_URL' => false,
             ], $overrides),
         );
         $process->run();
@@ -76,10 +86,17 @@ SCRIPT;
     }
 }
 
+function hejiSiteDatabaseFixture(string $profile): string
+{
+    $identity = 'heji_'.str_replace('.', '_', $profile);
+
+    return "DB_CONNECTION=pgsql\nDB_HOST=127.0.0.1\nDB_PORT=5432\nDB_DATABASE={$identity}\nDB_USERNAME={$identity}\nDB_PASSWORD=fixture-only\nDB_URL=\n";
+}
+
 it('bootstraps each site from exactly its selected dotenv file', function (string $profile, string $environment, bool $debug) {
     $process = hejiProfileBootstrap($profile, [
         '.env' => "APP_ENV=testing\nAPP_DEBUG=false\n",
-        '.env.'.$profile => 'APP_ENV='.$environment."\nAPP_DEBUG=".($debug ? 'true' : 'false')."\n",
+        '.env.'.$profile => 'APP_ENV='.$environment."\nAPP_DEBUG=".($debug ? 'true' : 'false')."\n".hejiSiteDatabaseFixture($profile),
     ], ['APP_CONFIG_CACHE' => 'bootstrap/cache/unsafe.php']);
 
     expect($process->getExitCode())->toBe(0);
@@ -92,6 +109,8 @@ it('bootstraps each site from exactly its selected dotenv file', function (strin
         'debug' => $debug,
         'cached' => false,
         'cache' => $profile.'-config.php',
+        'database' => 'heji_'.str_replace('.', '_', $profile),
+        'connections' => ['pgsql'],
         'routes' => $profile.'-routes-v7.php',
         'events' => $profile.'-events.php',
         'services' => $profile.'-services.php',
@@ -150,6 +169,16 @@ it('accepts only a matching profile cache and ignores the default config cache',
         'bootstrap/cache/shop-config.php' => '<?php return '.var_export([
             'app' => ['env' => 'production', 'debug' => false, 'timezone' => 'UTC'],
             'heji' => ['profile' => 'shop'],
+            'database' => [
+                'default' => 'pgsql',
+                'connections' => [
+                    'pgsql' => [
+                        'driver' => 'pgsql', 'database' => 'heji_shop', 'username' => 'heji_shop',
+                        'password' => 'fixture-only', 'host' => '127.0.0.1', 'port' => '5432',
+                    ],
+                    'sqlite' => ['driver' => 'sqlite'],
+                ],
+            ],
         ], true).';',
     ];
     $process = hejiProfileBootstrap('shop', $files);
@@ -168,4 +197,50 @@ it('accepts only a matching profile cache and ignores the default config cache',
     $process = hejiProfileBootstrap(false, $files);
     expect($process->getExitCode())->not->toBe(0);
     expect($process->getErrorOutput())->toContain('cannot be used without a profile');
+});
+
+
+it('rejects a selected site with missing or overridden SQL settings', function (array $overrides) {
+    $process = hejiProfileBootstrap('shop.dev', [
+        '.env.shop.dev' => "APP_ENV=local\nAPP_DEBUG=true\n".hejiSiteDatabaseFixture('shop.dev'),
+    ], $overrides);
+
+    expect($process->getExitCode())->not->toBe(0);
+    expect($process->getErrorOutput())->toContain('Site database configuration mismatch');
+})->with([
+    'production database' => [['DB_DATABASE' => 'heji_shop']],
+    'other site' => [['DB_DATABASE' => 'heji_stock_dev']],
+    'wrong account' => [['DB_USERNAME' => 'postgres']],
+    'alternate driver' => [['DB_CONNECTION' => 'sqlite']],
+    'connection URL' => [['DB_URL' => 'postgresql://example.invalid/other']],
+    'blank password' => [['DB_PASSWORD' => '']],
+]);
+
+it('rejects a selected site with an incomplete dotenv database configuration', function () {
+    $process = hejiProfileBootstrap('shop', [
+        '.env.shop' => "APP_ENV=production\nAPP_DEBUG=false\n",
+    ]);
+
+    expect($process->getExitCode())->not->toBe(0);
+    expect($process->getErrorOutput())->toContain('Site database configuration mismatch');
+});
+
+it('rejects cross-site SQL settings even in a matching configuration cache', function () {
+    $process = hejiProfileBootstrap('shop', [
+        '.env.shop' => "APP_ENV=production\nAPP_DEBUG=false\n".hejiSiteDatabaseFixture('shop'),
+        'bootstrap/cache/shop-config.php' => '<?php return '.var_export([
+            'app' => ['env' => 'production', 'debug' => false, 'timezone' => 'UTC'],
+            'heji' => ['profile' => 'shop'],
+            'database' => [
+                'default' => 'pgsql',
+                'connections' => ['pgsql' => [
+                    'driver' => 'pgsql', 'database' => 'heji_stock', 'username' => 'heji_stock',
+                    'password' => 'fixture-only', 'host' => '127.0.0.1', 'port' => 5432,
+                ]],
+            ],
+        ], true).';',
+    ]);
+
+    expect($process->getExitCode())->not->toBe(0);
+    expect($process->getErrorOutput())->toContain('Site database configuration mismatch');
 });

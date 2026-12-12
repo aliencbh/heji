@@ -65,6 +65,17 @@ final class SiteApplication extends Application
                     $config->get('app.env'),
                     $config->get('app.debug'),
                 );
+
+                $connection = $config->get('database.connections.pgsql');
+
+                SiteDatabaseGuard::assertSafe(
+                    $this->profile,
+                    $config->get('database.default'),
+                    $connection,
+                );
+
+                // Selected sites expose only their validated named SQL connection.
+                $config->set('database.connections', ['pgsql' => $connection]);
             } elseif ($config->get('heji.profile') !== null) {
                 throw new RuntimeException('Site configuration cannot be used without a profile.');
             }

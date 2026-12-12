@@ -1,0 +1,52 @@
+<?php
+
+namespace App\common\Foundation;
+
+use RuntimeException;
+
+final class SiteDatabaseGuard
+{
+    public static function expectedIdentity(SiteProfile $profile): string
+    {
+        return 'heji_'.str_replace('.', '_', $profile->value);
+    }
+
+    /**
+     * Validate resolved Laravel configuration, including cached configuration.
+     * No database connection is opened and no secrets are included in errors.
+     */
+    public static function assertSafe(SiteProfile $profile, mixed $default, mixed $connection): void
+    {
+        $identity = self::expectedIdentity($profile);
+
+        if ($default !== 'pgsql' || ! is_array($connection)
+            || ($connection['driver'] ?? null) !== 'pgsql'
+            || ($connection['database'] ?? null) !== $identity
+            || ($connection['username'] ?? null) !== $identity
+            || ! in_array($connection['url'] ?? null, [null, ''], true)
+            || array_diff(array_keys($connection), [
+                'driver', 'url', 'host', 'port', 'database', 'username', 'password',
+                'charset', 'prefix', 'prefix_indexes', 'search_path', 'sslmode', 'options',
+            ]) !== []
+            || ! in_array($connection['charset'] ?? 'utf8', ['utf8', 'UTF8'], true)
+            || ($connection['search_path'] ?? 'public') !== 'public'
+            || ($connection['prefix'] ?? '') !== ''
+            || ! in_array($connection['sslmode'] ?? 'prefer', [
+                'disable', 'allow', 'prefer', 'require', 'verify-ca', 'verify-full',
+            ], true)
+            || ! empty($connection['options'])
+            || ! is_string($connection['password'] ?? null)
+            || trim($connection['password']) === ''
+            || ! is_string($connection['host'] ?? null)
+            || preg_match('/\A[A-Za-z0-9.:[\]_-]+\z/', $connection['host']) !== 1
+            || ! self::validPort($connection['port'] ?? null)) {
+            throw new RuntimeException('Site database configuration mismatch. Expected dedicated PostgreSQL database and role for '.$profile->value.'. Bootstrap stopped.');
+        }
+    }
+
+    private static function validPort(mixed $port): bool
+    {
+        return (is_int($port) || (is_string($port) && ctype_digit($port)))
+            && (int) $port >= 1 && (int) $port <= 65535;
+    }
+}
