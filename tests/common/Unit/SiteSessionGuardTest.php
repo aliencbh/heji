@@ -99,4 +99,9 @@ it('rejects missing or malformed Session or cache configuration', function (mixe
         ->toThrow(RuntimeException::class, 'Site session configuration mismatch')
         ->and(fn () => SiteSessionGuard::assertSafe($session, $value))
         ->toThrow(RuntimeException::class, 'Site session configuration mismatch');
-})->with([null, false, [], 'redis']);
+})->with([
+    'null' => [null],
+    'false' => [false],
+    'empty array' => [[]],
+    'string' => ['redis'],
+]);
