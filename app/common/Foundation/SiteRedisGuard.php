@@ -67,6 +67,9 @@ final class SiteRedisGuard
         }
     }
 
+    /**
+     * @param  array<array-key, mixed>  $connection
+     */
     private static function validRetrySettings(array $connection): bool
     {
         $retries = $connection['max_retries'] ?? 3;
@@ -85,7 +88,6 @@ final class SiteRedisGuard
     private static function integerInRange(mixed $value, int $minimum, int $maximum): bool
     {
         return (is_int($value) || (is_string($value) && ctype_digit($value)))
-            && (int) $value >= $minimum
-            && (int) $value <= $maximum;
+            && (int) $value >= $minimum && (int) $value <= $maximum;
     }
 }
