@@ -24,6 +24,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->configureDefaults();
+
         if (config('app.env') === 'production' || config('app.url') === 'https://localhost') {
             URL::forceScheme('https');
         }
