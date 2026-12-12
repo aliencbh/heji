@@ -74,6 +74,12 @@ final class SiteApplication extends Application
                     $connection,
                 );
 
+                SiteRedisGuard::assertSafe(
+                    $this->profile,
+                    $config->get('database.redis'),
+                    $connection['password'],
+                );
+
                 // Selected sites expose only their validated named SQL connection.
                 $config->set('database.connections', ['pgsql' => $connection]);
             } elseif ($config->get('heji.profile') !== null) {

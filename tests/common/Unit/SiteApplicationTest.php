@@ -45,6 +45,9 @@ try {
         'cached' => $app->configurationIsCached(),
         'database' => $app['config']->get('database.connections.pgsql.database'),
         'connections' => array_keys($app['config']->get('database.connections', [])),
+        'redis_prefix' => $app['config']->get('database.redis.options.prefix'),
+        'redis_default' => (int) $app['config']->get('database.redis.default.database'),
+        'redis_cache' => (int) $app['config']->get('database.redis.cache.database'),
         'cache' => basename($app->getCachedConfigPath()),
         'routes' => basename($app->getCachedRoutesPath()),
         'events' => basename($app->getCachedEventsPath()),
@@ -76,6 +79,21 @@ SCRIPT;
                 'DB_USERNAME' => false,
                 'DB_PASSWORD' => false,
                 'DB_URL' => false,
+                'REDIS_CLIENT' => false,
+                'REDIS_CLUSTER' => false,
+                'REDIS_PREFIX' => false,
+                'REDIS_PERSISTENT' => false,
+                'REDIS_URL' => false,
+                'REDIS_HOST' => false,
+                'REDIS_PORT' => false,
+                'REDIS_USERNAME' => false,
+                'REDIS_PASSWORD' => false,
+                'REDIS_DB' => false,
+                'REDIS_CACHE_DB' => false,
+                'REDIS_MAX_RETRIES' => false,
+                'REDIS_BACKOFF_ALGORITHM' => false,
+                'REDIS_BACKOFF_BASE' => false,
+                'REDIS_BACKOFF_CAP' => false,
             ], $overrides),
         );
         $process->run();
@@ -93,10 +111,43 @@ function hejiSiteDatabaseFixture(string $profile): string
     return "DB_CONNECTION=pgsql\nDB_HOST=127.0.0.1\nDB_PORT=5432\nDB_DATABASE={$identity}\nDB_USERNAME={$identity}\nDB_PASSWORD=fixture-only\nDB_URL=\n";
 }
 
+function hejiSiteRedisFixture(string $profile): array
+{
+    $identity = 'heji_'.str_replace('.', '_', $profile);
+    $database = match ($profile) {
+        'shop' => 0,
+        'shop.dev' => 2,
+        'stock' => 4,
+        'stock.dev' => 6,
+        'recipe' => 8,
+        'recipe.dev' => 10,
+    };
+    $connection = [
+        'url' => null, 'host' => '127.0.0.1', 'port' => '6379',
+        'username' => $identity, 'password' => 'fixture-redis-password-only-0123456789',
+    ];
+
+    return [
+        'client' => 'phpredis',
+        'options' => ['cluster' => 'redis', 'prefix' => $identity.':', 'persistent' => false],
+        'default' => $connection + ['database' => $database],
+        'cache' => $connection + ['database' => $database + 1],
+    ];
+}
+
+function hejiSiteRedisDotenv(string $profile): string
+{
+    $redis = hejiSiteRedisFixture($profile);
+
+    return "REDIS_CLIENT=phpredis\nREDIS_CLUSTER=redis\nREDIS_HOST=127.0.0.1\nREDIS_PORT=6379\nREDIS_URL=null\nREDIS_PERSISTENT=false\n"
+        ."REDIS_USERNAME={$redis['default']['username']}\nREDIS_PASSWORD={$redis['default']['password']}\n"
+        ."REDIS_PREFIX={$redis['options']['prefix']}\nREDIS_DB={$redis['default']['database']}\nREDIS_CACHE_DB={$redis['cache']['database']}\n";
+}
+
 it('bootstraps each site from exactly its selected dotenv file', function (string $profile, string $environment, bool $debug) {
     $process = hejiProfileBootstrap($profile, [
         '.env' => "APP_ENV=testing\nAPP_DEBUG=false\n",
-        '.env.'.$profile => 'APP_ENV='.$environment."\nAPP_DEBUG=".($debug ? 'true' : 'false')."\n".hejiSiteDatabaseFixture($profile),
+        '.env.'.$profile => 'APP_ENV='.$environment."\nAPP_DEBUG=".($debug ? 'true' : 'false')."\n".hejiSiteDatabaseFixture($profile).hejiSiteRedisDotenv($profile),
     ], ['APP_CONFIG_CACHE' => 'bootstrap/cache/unsafe.php']);
 
     expect($process->getExitCode())->toBe(0);
@@ -111,6 +162,9 @@ it('bootstraps each site from exactly its selected dotenv file', function (strin
         'cache' => $profile.'-config.php',
         'database' => 'heji_'.str_replace('.', '_', $profile),
         'connections' => ['pgsql'],
+        'redis_prefix' => hejiSiteRedisFixture($profile)['options']['prefix'],
+        'redis_default' => hejiSiteRedisFixture($profile)['default']['database'],
+        'redis_cache' => hejiSiteRedisFixture($profile)['cache']['database'],
         'routes' => $profile.'-routes-v7.php',
         'events' => $profile.'-events.php',
         'services' => $profile.'-services.php',
@@ -178,6 +232,7 @@ it('accepts only a matching profile cache and ignores the default config cache',
                     ],
                     'sqlite' => ['driver' => 'sqlite'],
                 ],
+                'redis' => hejiSiteRedisFixture('shop'),
             ],
         ], true).';',
     ];
@@ -198,7 +253,6 @@ it('accepts only a matching profile cache and ignores the default config cache',
     expect($process->getExitCode())->not->toBe(0);
     expect($process->getErrorOutput())->toContain('cannot be used without a profile');
 });
-
 
 it('rejects a selected site with missing or overridden SQL settings', function (array $overrides) {
     $process = hejiProfileBootstrap('shop.dev', [
@@ -243,4 +297,55 @@ it('rejects cross-site SQL settings even in a matching configuration cache', fun
 
     expect($process->getExitCode())->not->toBe(0);
     expect($process->getErrorOutput())->toContain('Site database configuration mismatch');
+});
+
+it('rejects a selected site with missing Redis settings', function () {
+    $process = hejiProfileBootstrap('shop', [
+        '.env.shop' => "APP_ENV=production\nAPP_DEBUG=false\n".hejiSiteDatabaseFixture('shop'),
+    ]);
+
+    expect($process->getExitCode())->not->toBe(0);
+    expect($process->getErrorOutput())->toContain('Site Redis configuration mismatch');
+});
+
+it('rejects unsafe Redis environment overrides before providers load', function (array $overrides) {
+    $process = hejiProfileBootstrap('shop.dev', [
+        '.env.shop.dev' => "APP_ENV=local\nAPP_DEBUG=true\n".hejiSiteDatabaseFixture('shop.dev').hejiSiteRedisDotenv('shop.dev'),
+    ], $overrides);
+
+    expect($process->getExitCode())->not->toBe(0);
+    expect($process->getErrorOutput())->toContain('Site Redis configuration mismatch');
+})->with([
+    'wrong username' => [['REDIS_USERNAME' => 'heji_admin']],
+    'wrong prefix' => [['REDIS_PREFIX' => 'heji_shop:']],
+    'wrong database' => [['REDIS_DB' => '0']],
+    'wrong cache database' => [['REDIS_CACHE_DB' => '1']],
+    'URL override' => [['REDIS_URL' => 'redis://example.invalid:6379/0']],
+    'remote server' => [['REDIS_HOST' => 'example.invalid']],
+    'persistent connections' => [['REDIS_PERSISTENT' => 'true']],
+    'short password' => [['REDIS_PASSWORD' => 'short']],
+    'SQL password reuse' => [['REDIS_PASSWORD' => str_repeat('x', 32), 'DB_PASSWORD' => str_repeat('x', 32)]],
+]);
+
+it('rejects wrong Redis settings in an otherwise matching site cache', function () {
+    $redis = hejiSiteRedisFixture('shop');
+    $redis['cache']['database'] = 3;
+    $process = hejiProfileBootstrap('shop', [
+        '.env.shop' => "APP_ENV=production\nAPP_DEBUG=false\n".hejiSiteDatabaseFixture('shop').hejiSiteRedisDotenv('shop'),
+        'bootstrap/cache/shop-config.php' => '<?php return '.var_export([
+            'app' => ['env' => 'production', 'debug' => false, 'timezone' => 'UTC'],
+            'heji' => ['profile' => 'shop'],
+            'database' => [
+                'default' => 'pgsql',
+                'connections' => ['pgsql' => [
+                    'driver' => 'pgsql', 'database' => 'heji_shop', 'username' => 'heji_shop',
+                    'password' => 'fixture-only', 'host' => '127.0.0.1', 'port' => 5432,
+                ]],
+                'redis' => $redis,
+            ],
+        ], true).';',
+    ]);
+
+    expect($process->getExitCode())->not->toBe(0);
+    expect($process->getErrorOutput())->toContain('Site Redis configuration mismatch');
 });
