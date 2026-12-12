@@ -16,6 +16,8 @@ function hejiProfileBootstrap(string|false $profile, array $files = [], array $o
     try {
         $filesystem->copy($root.'/config/heji.php', $base.'/config/heji.php');
         $filesystem->copy($root.'/config/database.php', $base.'/config/database.php');
+        $filesystem->copy($root.'/config/session.php', $base.'/config/session.php');
+        $filesystem->copy($root.'/config/cache.php', $base.'/config/cache.php');
         $filesystem->put($base.'/config/app.php', <<<'CONFIG'
 <?php
 return [
@@ -48,6 +50,9 @@ try {
         'redis_prefix' => $app['config']->get('database.redis.options.prefix'),
         'redis_default' => (int) $app['config']->get('database.redis.default.database'),
         'redis_cache' => (int) $app['config']->get('database.redis.cache.database'),
+        'session_store' => $app['config']->get('session.store'),
+        'session_driver' => $app['config']->get('session.driver'),
+        'session_encrypt' => $app['config']->get('session.encrypt'),
         'cache' => basename($app->getCachedConfigPath()),
         'routes' => basename($app->getCachedRoutesPath()),
         'events' => basename($app->getCachedEventsPath()),
@@ -72,6 +77,12 @@ SCRIPT;
                 'APP_EVENTS_CACHE' => false,
                 'APP_SERVICES_CACHE' => false,
                 'APP_PACKAGES_CACHE' => false,
+                'SESSION_DRIVER' => false,
+                'SESSION_STORE' => false,
+                'SESSION_CONNECTION' => false,
+                'SESSION_LIFETIME' => false,
+                'SESSION_ENCRYPT' => false,
+                'CACHE_STORE' => false,
                 'DB_CONNECTION' => false,
                 'DB_HOST' => false,
                 'DB_PORT' => false,
@@ -144,10 +155,37 @@ function hejiSiteRedisDotenv(string $profile): string
         ."REDIS_PREFIX={$redis['options']['prefix']}\nREDIS_DB={$redis['default']['database']}\nREDIS_CACHE_DB={$redis['cache']['database']}\n";
 }
 
+function hejiSiteSessionDotenv(): string
+{
+    return "SESSION_DRIVER=redis\nSESSION_STORE=redis_session\nSESSION_CONNECTION=default\nSESSION_LIFETIME=120\nSESSION_ENCRYPT=true\n";
+}
+
+function hejiSiteSessionFixture(): array
+{
+    return [
+        'driver' => 'redis', 'store' => 'redis_session', 'connection' => 'default',
+        'lifetime' => 120, 'encrypt' => true, 'serialization' => 'json',
+    ];
+}
+
+function hejiSiteSessionCacheFixture(): array
+{
+    return [
+        'default' => 'array',
+        'serializable_classes' => false,
+        'stores' => [
+            'redis_session' => [
+                'driver' => 'redis', 'connection' => 'default',
+                'lock_connection' => 'default', 'prefix' => 'session:',
+            ],
+        ],
+    ];
+}
+
 it('bootstraps each site from exactly its selected dotenv file', function (string $profile, string $environment, bool $debug) {
     $process = hejiProfileBootstrap($profile, [
         '.env' => "APP_ENV=testing\nAPP_DEBUG=false\n",
-        '.env.'.$profile => 'APP_ENV='.$environment."\nAPP_DEBUG=".($debug ? 'true' : 'false')."\n".hejiSiteDatabaseFixture($profile).hejiSiteRedisDotenv($profile),
+        '.env.'.$profile => 'APP_ENV='.$environment."\nAPP_DEBUG=".($debug ? 'true' : 'false')."\n".hejiSiteDatabaseFixture($profile).hejiSiteRedisDotenv($profile).hejiSiteSessionDotenv(),
     ], ['APP_CONFIG_CACHE' => 'bootstrap/cache/unsafe.php']);
 
     expect($process->getExitCode())->toBe(0);
@@ -165,6 +203,9 @@ it('bootstraps each site from exactly its selected dotenv file', function (strin
         'redis_prefix' => hejiSiteRedisFixture($profile)['options']['prefix'],
         'redis_default' => hejiSiteRedisFixture($profile)['default']['database'],
         'redis_cache' => hejiSiteRedisFixture($profile)['cache']['database'],
+        'session_store' => 'redis_session',
+        'session_driver' => 'redis',
+        'session_encrypt' => true,
         'routes' => $profile.'-routes-v7.php',
         'events' => $profile.'-events.php',
         'services' => $profile.'-services.php',
@@ -223,6 +264,8 @@ it('accepts only a matching profile cache and ignores the default config cache',
         'bootstrap/cache/shop-config.php' => '<?php return '.var_export([
             'app' => ['env' => 'production', 'debug' => false, 'timezone' => 'UTC'],
             'heji' => ['profile' => 'shop'],
+            'session' => hejiSiteSessionFixture(),
+            'cache' => hejiSiteSessionCacheFixture(),
             'database' => [
                 'default' => 'pgsql',
                 'connections' => [
@@ -243,7 +286,13 @@ it('accepts only a matching profile cache and ignores the default config cache',
         'file' => '.env.shop', 'profile' => 'shop', 'cached' => true,
     ]);
 
-    $files['bootstrap/cache/shop-config.php'] = str_replace("'shop'", "'stock'", $files['bootstrap/cache/shop-config.php']);
+    $validCache = $files['bootstrap/cache/shop-config.php'];
+    $files['bootstrap/cache/shop-config.php'] = str_replace("'session:'", "'unsafe:'", $validCache);
+    $process = hejiProfileBootstrap('shop', $files);
+    expect($process->getExitCode())->not->toBe(0);
+    expect($process->getErrorOutput())->toContain('Site session configuration mismatch');
+
+    $files['bootstrap/cache/shop-config.php'] = str_replace("'shop'", "'stock'", $validCache);
     $process = hejiProfileBootstrap('shop', $files);
     expect($process->getExitCode())->not->toBe(0);
     expect($process->getErrorOutput())->toContain('configuration mismatch');
@@ -349,3 +398,20 @@ it('rejects wrong Redis settings in an otherwise matching site cache', function 
     expect($process->getExitCode())->not->toBe(0);
     expect($process->getErrorOutput())->toContain('Site Redis configuration mismatch');
 });
+
+
+it('rejects unsafe Session environment overrides before providers load', function (array $overrides) {
+    $process = hejiProfileBootstrap('shop.dev', [
+        '.env.shop.dev' => "APP_ENV=local\nAPP_DEBUG=true\n".hejiSiteDatabaseFixture('shop.dev').hejiSiteRedisDotenv('shop.dev').hejiSiteSessionDotenv(),
+    ], $overrides);
+
+    expect($process->getExitCode())->not->toBe(0);
+    expect($process->getErrorOutput())->toContain('Site session configuration mismatch');
+})->with([
+    'alternate driver' => [['SESSION_DRIVER' => 'array']],
+    'ordinary cache store' => [['SESSION_STORE' => 'redis']],
+    'wrong connection' => [['SESSION_CONNECTION' => 'cache']],
+    'wrong lifetime' => [['SESSION_LIFETIME' => '60']],
+    'unencrypted session' => [['SESSION_ENCRYPT' => 'false']],
+    'session store as default cache' => [['CACHE_STORE' => 'redis_session']],
+]);
