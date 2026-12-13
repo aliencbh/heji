@@ -30,4 +30,42 @@ final class SiteWorkerGuard
             throw new RuntimeException('Selected site queue worker requires PHP PCNTL timeout support.');
         }
     }
+
+    /**
+     * Require the selected site's approved daemon settings. Symfony may supply
+     * numeric options as integers or canonical decimal strings.
+     * This does not validate job-level timeouts or implement process supervision.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public static function assertOptions(SiteProfile $profile, mixed $connection, array $options): void
+    {
+        $error = 'Selected site queue worker options mismatch. Worker not started.';
+
+        if (! in_array($connection, [null, 'redis'], true)
+            || ! array_key_exists('queue', $options)
+            || ! in_array($options['queue'], [null, SiteDatabaseGuard::expectedIdentity($profile)], true)
+            || ($options['force'] ?? null) !== false
+            || ($options['once'] ?? null) !== false
+            || ($options['daemon'] ?? null) !== false) {
+            throw new RuntimeException($error);
+        }
+
+        // Reject the deprecated delay option: Laravel takes max(backoff, delay).
+        foreach ([
+            'timeout' => 60,
+            'tries' => 3,
+            'backoff' => 10,
+            'delay' => 0,
+            'sleep' => 3,
+            'memory' => 128,
+            'max-jobs' => 1000,
+            'max-time' => 3600,
+            'rest' => 0,
+        ] as $key => $value) {
+            if (! in_array($options[$key] ?? null, [$value, (string) $value], true)) {
+                throw new RuntimeException($error);
+            }
+        }
+    }
 }

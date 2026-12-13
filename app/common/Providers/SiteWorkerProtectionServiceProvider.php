@@ -2,6 +2,8 @@
 
 namespace App\common\Providers;
 
+use App\common\Foundation\SiteProfile;
+use App\common\Foundation\SiteQueueGuard;
 use App\common\Foundation\SiteWorkerGuard;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -11,11 +13,15 @@ final class SiteWorkerProtectionServiceProvider extends ServiceProvider
 {
     public function boot(Dispatcher $events): void
     {
-        if ($this->app['config']->get('heji.profile') === null) {
+        $profile = $this->app['config']->get('heji.profile');
+
+        if ($profile === null) {
             return;
         }
 
-        $events->listen(CommandStarting::class, function (CommandStarting $event): void {
+        $site = SiteProfile::from($profile);
+
+        $events->listen(CommandStarting::class, function (CommandStarting $event) use ($site): void {
             if (! in_array($event->command, ['queue:work', 'queue:listen'], true)) {
                 return;
             }
@@ -24,6 +30,14 @@ final class SiteWorkerProtectionServiceProvider extends ServiceProvider
                 $event->command,
                 $event->input->hasOption('once') && (bool) $event->input->getOption('once'),
                 SiteWorkerGuard::supportsNativeTimeout(),
+            );
+
+            // Recheck the resolved queue configuration before trusting defaults.
+            SiteQueueGuard::assertSafe($site, $this->app['config']->get('queue'));
+            SiteWorkerGuard::assertOptions(
+                $site,
+                $event->input->getArguments()['connection'] ?? null,
+                $event->input->getOptions(),
             );
         });
     }
