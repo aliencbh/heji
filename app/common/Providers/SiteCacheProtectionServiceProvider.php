@@ -23,23 +23,25 @@ final class SiteCacheProtectionServiceProvider extends ServiceProvider
             return;
         }
 
-        $manager = $this->app->make(CacheManager::class);
+        // CacheServiceProvider is deferred. Its services are added to the manifest
+        // after eager providers register, so do not resolve the manager here.
+        $this->callAfterResolving('cache', function (CacheManager $manager): void {
+            // Preserve Laravel's Redis driver behavior except for database-wide flushes.
+            // This also covers the dedicated redis_session store and on-demand Redis stores.
+            $manager->extend('redis', function (Application $app, array $config) use ($manager): Repository {
+                $connection = $config['connection'] ?? 'default';
+                $store = new SiteRedisStore(
+                    $app['redis'],
+                    $config['prefix'] ?? $app['config']['cache.prefix'],
+                    $connection,
+                    $app['config']['cache.serializable_classes'] ?? null,
+                );
 
-        // Preserve Laravel's Redis driver behavior except for database-wide flushes.
-        // This also covers the dedicated redis_session store and on-demand Redis stores.
-        $manager->extend('redis', function (Application $app, array $config) use ($manager): Repository {
-            $connection = $config['connection'] ?? 'default';
-            $store = new SiteRedisStore(
-                $app['redis'],
-                $config['prefix'] ?? $app['config']['cache.prefix'],
-                $connection,
-                $app['config']['cache.serializable_classes'] ?? null,
-            );
-
-            return $manager->repository(
-                $store->setLockConnection($config['lock_connection'] ?? $connection),
-                $config,
-            );
+                return $manager->repository(
+                    $store->setLockConnection($config['lock_connection'] ?? $connection),
+                    $config,
+                );
+            });
         });
     }
 }

@@ -3,11 +3,13 @@
 use App\common\Cache\SiteRedisStore;
 use App\common\Providers\SiteCacheProtectionServiceProvider;
 use Illuminate\Cache\CacheManager;
+use Illuminate\Cache\CacheServiceProvider;
 use Illuminate\Cache\Console\ClearCommand;
 use Illuminate\Cache\RedisStore;
 use Illuminate\Config\Repository;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\ProviderRepository;
 use Illuminate\Redis\RedisManager;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -120,3 +122,59 @@ it('rejects cache clear command variants before touching the store or filesystem
     'session locks' => [['store' => 'redis_session', '--locks' => true]],
     'tags' => [['--tags' => 'products']],
 ]);
+
+it('registers protection before Laravel loads its deferred cache provider', function () {
+    $previous = Application::getInstance();
+    $property = new ReflectionProperty(ClearCommand::class, 'prohibitedFromRunning');
+    $wasProhibited = $property->getValue();
+    $files = new Filesystem;
+    $directory = sys_get_temp_dir().DIRECTORY_SEPARATOR.'heji-cache-provider-'.bin2hex(random_bytes(12));
+    $files->ensureDirectoryExists($directory);
+
+    try {
+        $app = new Application(dirname(__DIR__, 3));
+        $app->instance('config', new Repository([
+            'heji' => ['profile' => 'shop'],
+            'cache' => [
+                'default' => 'redis', 'prefix' => 'cache:', 'serializable_classes' => false,
+                'stores' => [
+                    'redis' => ['driver' => 'redis', 'connection' => 'cache', 'lock_connection' => 'cache'],
+                    'redis_session' => ['driver' => 'redis', 'connection' => 'default', 'lock_connection' => 'default', 'prefix' => 'session:'],
+                ],
+            ],
+        ]));
+        $redis = $this->createMock(RedisManager::class);
+        $redis->expects($this->never())->method('connection');
+        $app->instance('redis', $redis);
+
+        expect($app->bound('cache'))->toBeFalse();
+
+        // Exercise the actual framework order: eager register, then deferred map.
+        (new ProviderRepository($app, $files, $directory.'/services.php'))->load([
+            CacheServiceProvider::class,
+            SiteCacheProtectionServiceProvider::class,
+        ]);
+
+        expect($app->resolved('cache'))->toBeFalse()
+            ->and($app->isDeferredService('cache'))->toBeTrue()
+            ->and($property->getValue())->toBeTrue();
+
+        $manager = $app->make(CacheManager::class);
+        $ordinary = $manager->store('redis');
+        $session = $manager->store('redis_session');
+
+        expect($manager)->toBe($app->make('cache'))
+            ->and($ordinary->getStore())->toBeInstanceOf(SiteRedisStore::class)
+            ->and($session->getStore())->toBeInstanceOf(SiteRedisStore::class)
+            ->and($ordinary->getStore()->getPrefix())->toBe('cache:')
+            ->and($session->getStore()->getPrefix())->toBe('session:')
+            ->and($ordinary->flush())->toBeFalse()
+            ->and($session->flush())->toBeFalse()
+            ->and($ordinary->flushLocks())->toBeFalse()
+            ->and($session->flushLocks())->toBeFalse();
+    } finally {
+        ClearCommand::prohibit($wasProhibited);
+        Application::setInstance($previous);
+        $files->deleteDirectory($directory);
+    }
+});
