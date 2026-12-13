@@ -19,6 +19,7 @@ function hejiProfileBootstrap(string|false $profile, array $files = [], array $o
         $filesystem->copy($root.'/config/session.php', $base.'/config/session.php');
         $filesystem->copy($root.'/config/cache.php', $base.'/config/cache.php');
         $filesystem->copy($root.'/config/app.php', $base.'/config/app.php');
+        $filesystem->copy($root.'/config/queue.php', $base.'/config/queue.php');
         foreach ($files as $name => $contents) {
             $filesystem->put($base.'/'.$name, $contents);
         }
@@ -50,6 +51,9 @@ try {
         'cache_prefix' => $app['config']->get('cache.prefix'),
         'cache_connection' => $app['config']->get('cache.stores.redis.connection'),
         'cache_lock_connection' => $app['config']->get('cache.stores.redis.lock_connection'),
+        'queue_default' => $app['config']->get('queue.default'),
+        'queue_name' => $app['config']->get('queue.connections.redis.queue'),
+        'queue_after_commit' => $app['config']->get('queue.connections.redis.after_commit'),
         'cache' => basename($app->getCachedConfigPath()),
         'routes' => basename($app->getCachedRoutesPath()),
         'events' => basename($app->getCachedEventsPath()),
@@ -89,6 +93,11 @@ SCRIPT;
                 'SESSION_CONNECTION' => false,
                 'SESSION_LIFETIME' => false,
                 'SESSION_ENCRYPT' => false,
+                'QUEUE_CONNECTION' => false,
+                'REDIS_QUEUE_CONNECTION' => false,
+                'REDIS_QUEUE' => false,
+                'REDIS_QUEUE_RETRY_AFTER' => false,
+                'QUEUE_FAILED_DRIVER' => false,
                 'CACHE_STORE' => false,
                 'CACHE_PREFIX' => false,
                 'REDIS_CACHE_CONNECTION' => false,
@@ -209,10 +218,33 @@ function hejiSiteSessionCacheFixture(): array
     ];
 }
 
+function hejiSiteQueueDotenv(string $profile): string
+{
+    $identity = 'heji_'.str_replace('.', '_', $profile);
+
+    return "QUEUE_CONNECTION=redis\nREDIS_QUEUE_CONNECTION=default\nREDIS_QUEUE={$identity}\nREDIS_QUEUE_RETRY_AFTER=90\nQUEUE_FAILED_DRIVER=database-uuids\n";
+}
+
+function hejiSiteQueueFixture(string $profile): array
+{
+    return [
+        'default' => 'redis',
+        'connections' => [
+            'redis' => [
+                'driver' => 'redis', 'connection' => 'default',
+                'queue' => 'heji_'.str_replace('.', '_', $profile),
+                'retry_after' => 90, 'block_for' => null, 'after_commit' => true,
+            ],
+        ],
+        'failed' => ['driver' => 'database-uuids', 'database' => 'pgsql', 'table' => 'failed_jobs'],
+        'batching' => ['database' => 'pgsql', 'table' => 'job_batches'],
+    ];
+}
+
 it('bootstraps each site from exactly its selected dotenv file', function (string $profile, string $environment, bool $debug) {
     $process = hejiProfileBootstrap($profile, [
         '.env' => "APP_ENV=testing\nAPP_DEBUG=false\n",
-        '.env.'.$profile => 'APP_ENV='.$environment."\nAPP_DEBUG=".($debug ? 'true' : 'false')."\n".hejiSiteDatabaseFixture($profile).hejiSiteRedisDotenv($profile).hejiSiteSessionDotenv($profile),
+        '.env.'.$profile => 'APP_ENV='.$environment."\nAPP_DEBUG=".($debug ? 'true' : 'false')."\n".hejiSiteDatabaseFixture($profile).hejiSiteRedisDotenv($profile).hejiSiteSessionDotenv($profile).hejiSiteQueueDotenv($profile),
     ], ['APP_CONFIG_CACHE' => 'bootstrap/cache/unsafe.php']);
 
     expect($process->getExitCode())->toBe(0);
@@ -237,6 +269,9 @@ it('bootstraps each site from exactly its selected dotenv file', function (strin
         'cache_prefix' => 'cache:',
         'cache_connection' => 'cache',
         'cache_lock_connection' => 'cache',
+        'queue_default' => 'redis',
+        'queue_name' => 'heji_'.str_replace('.', '_', $profile),
+        'queue_after_commit' => true,
         'routes' => $profile.'-routes-v7.php',
         'events' => $profile.'-events.php',
         'services' => $profile.'-services.php',
@@ -253,12 +288,13 @@ it('bootstraps each site from exactly its selected dotenv file', function (strin
 
 it('preserves the native testing environment without a site selector', function () {
     $process = hejiProfileBootstrap(false, [
-        '.env.testing' => "APP_ENV=testing\nAPP_DEBUG=true\n",
+        '.env.testing' => "APP_ENV=testing\nAPP_DEBUG=true\nQUEUE_CONNECTION=sync\n",
     ], ['APP_ENV' => 'testing', 'HTTP_HEJI_SITE_PROFILE' => 'shop']);
 
     expect($process->getExitCode())->toBe(0);
     expect(json_decode($process->getOutput(), true, 512, JSON_THROW_ON_ERROR))->toMatchArray([
         'file' => '.env.testing', 'profile' => null, 'environment' => 'testing', 'cache' => 'config.php',
+        'queue_default' => 'sync',
     ]);
 });
 
@@ -301,6 +337,7 @@ it('accepts only a matching profile cache and ignores the default config cache',
             'heji' => ['profile' => 'shop'],
             'session' => hejiSiteSessionFixture('shop'),
             'cache' => hejiSiteSessionCacheFixture(),
+            'queue' => hejiSiteQueueFixture('shop'),
             'database' => [
                 'default' => 'pgsql',
                 'connections' => [
@@ -341,6 +378,11 @@ it('accepts only a matching profile cache and ignores the default config cache',
     $process = hejiProfileBootstrap('shop', $files);
     expect($process->getExitCode())->not->toBe(0);
     expect($process->getErrorOutput())->toContain('Site cache configuration mismatch');
+
+    $files['bootstrap/cache/shop-config.php'] = str_replace("'after_commit' => true", "'after_commit' => false", $validCache);
+    $process = hejiProfileBootstrap('shop', $files);
+    expect($process->getExitCode())->not->toBe(0);
+    expect($process->getErrorOutput())->toContain('Site queue configuration mismatch');
 
     $files['bootstrap/cache/shop-config.php'] = str_replace("'shop'", "'stock'", $validCache);
     $process = hejiProfileBootstrap('shop', $files);
@@ -459,7 +501,7 @@ it('rejects wrong Redis settings in an otherwise matching site cache', function 
 
 it('rejects unsafe Session environment overrides before providers load', function (array $overrides) {
     $process = hejiProfileBootstrap('shop.dev', [
-        '.env.shop.dev' => "APP_ENV=local\nAPP_DEBUG=true\n".hejiSiteDatabaseFixture('shop.dev').hejiSiteRedisDotenv('shop.dev').hejiSiteSessionDotenv('shop.dev'),
+        '.env.shop.dev' => "APP_ENV=local\nAPP_DEBUG=true\n".hejiSiteDatabaseFixture('shop.dev').hejiSiteRedisDotenv('shop.dev').hejiSiteSessionDotenv('shop.dev').hejiSiteQueueDotenv('shop.dev'),
     ], $overrides);
 
     expect($process->getExitCode())->not->toBe(0);
@@ -475,7 +517,7 @@ it('rejects unsafe Session environment overrides before providers load', functio
 
 it('rejects unsafe Cookie and encryption environment overrides before providers load', function (array $overrides) {
     $process = hejiProfileBootstrap('shop.dev', [
-        '.env.shop.dev' => "APP_ENV=local\nAPP_DEBUG=true\n".hejiSiteDatabaseFixture('shop.dev').hejiSiteRedisDotenv('shop.dev').hejiSiteSessionDotenv('shop.dev'),
+        '.env.shop.dev' => "APP_ENV=local\nAPP_DEBUG=true\n".hejiSiteDatabaseFixture('shop.dev').hejiSiteRedisDotenv('shop.dev').hejiSiteSessionDotenv('shop.dev').hejiSiteQueueDotenv('shop.dev'),
     ], $overrides);
 
     expect($process->getExitCode())->not->toBe(0);
@@ -495,7 +537,7 @@ it('rejects unsafe Cookie and encryption environment overrides before providers 
 
 it('rejects unsafe Cache environment overrides before providers load', function (array $overrides) {
     $process = hejiProfileBootstrap('shop.dev', [
-        '.env.shop.dev' => "APP_ENV=local\nAPP_DEBUG=true\n".hejiSiteDatabaseFixture('shop.dev').hejiSiteRedisDotenv('shop.dev').hejiSiteSessionDotenv('shop.dev'),
+        '.env.shop.dev' => "APP_ENV=local\nAPP_DEBUG=true\n".hejiSiteDatabaseFixture('shop.dev').hejiSiteRedisDotenv('shop.dev').hejiSiteSessionDotenv('shop.dev').hejiSiteQueueDotenv('shop.dev'),
     ], $overrides);
 
     expect($process->getExitCode())->not->toBe(0);
@@ -506,4 +548,22 @@ it('rejects unsafe Cache environment overrides before providers load', function 
     'old cache prefix' => [['CACHE_PREFIX' => 'heji_shop_dev_cache_']],
     'session database' => [['REDIS_CACHE_CONNECTION' => 'default']],
     'lock on session database' => [['REDIS_CACHE_LOCK_CONNECTION' => 'default']],
+]);
+
+it('rejects unsafe Queue environment overrides before providers load', function (array $overrides) {
+    $process = hejiProfileBootstrap('shop.dev', [
+        '.env.shop.dev' => "APP_ENV=local\nAPP_DEBUG=true\n".hejiSiteDatabaseFixture('shop.dev').hejiSiteRedisDotenv('shop.dev').hejiSiteSessionDotenv('shop.dev').hejiSiteQueueDotenv('shop.dev'),
+    ], $overrides);
+
+    expect($process->getExitCode())->not->toBe(0);
+    expect($process->getErrorOutput())->toContain('Site queue configuration mismatch');
+})->with([
+    'sync driver' => [['QUEUE_CONNECTION' => 'sync']],
+    'database driver' => [['QUEUE_CONNECTION' => 'database']],
+    'cache connection' => [['REDIS_QUEUE_CONNECTION' => 'cache']],
+    'production queue' => [['REDIS_QUEUE' => 'heji_shop']],
+    'foreign queue' => [['REDIS_QUEUE' => 'heji_stock_dev']],
+    'short retry interval' => [['REDIS_QUEUE_RETRY_AFTER' => '60']],
+    'long retry interval' => [['REDIS_QUEUE_RETRY_AFTER' => '120']],
+    'disabled failed jobs' => [['QUEUE_FAILED_DRIVER' => 'null']],
 ]);
