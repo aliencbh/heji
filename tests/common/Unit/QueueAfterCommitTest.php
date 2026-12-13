@@ -47,7 +47,8 @@ it('dispatches Redis jobs only after a successful transaction or without a trans
                 return 1;
             });
         $redis = $this->createMock(RedisManager::class);
-        $redis->method('connection')->with('default')->willReturn($connection);
+        $redis->expects($scenario === 'rollback' ? $this->never() : $this->atLeastOnce())
+            ->method('connection')->with('default')->willReturn($connection);
         $queue = (new RedisConnector($redis))->connect($settings);
         expect($queue)->toBeInstanceOf(RedisQueue::class);
         $queue->setContainer($container);
