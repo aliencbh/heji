@@ -61,6 +61,16 @@ it('rejects a compromised administrator password', function () {
     expect(User::where('email', 'admin@example.test')->exists())->toBeFalse();
 });
 
+it('rejects direct service creation when a site profile is forged without a selected application target', function () {
+    config(['heji.profile' => 'shop.dev']);
+    $before = User::count();
+    $password = 'Fixture-Strong-1234!';
+
+    expect(fn () => app(CreateSiteAdministrator::class)->create('Admin', 'admin@example.test', $password, $password))
+        ->toThrow(RuntimeException::class, 'An explicit site profile is required.');
+    expect(User::count())->toBe($before);
+});
+
 it('never promotes an existing account even when email case differs', function () {
     $user = User::factory()->create(['email' => 'Existing@example.test'])->refresh();
     $password = 'Fixture-Strong-1234!';

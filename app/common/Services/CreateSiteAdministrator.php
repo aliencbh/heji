@@ -41,6 +41,13 @@ class CreateSiteAdministrator
     /** Create a new account only; never promote or overwrite an existing account. */
     public function create(string $name, string $email, string $password, string $confirmation): User
     {
+        // The command performs this check before calling the service, but the
+        // service must protect itself when another application path calls it.
+        // The dedicated testing environment has no site profile by design.
+        if (config('heji.profile') !== null) {
+            $this->assertTarget();
+        }
+
         $name = trim($name);
         $email = Str::lower(trim($email));
 
