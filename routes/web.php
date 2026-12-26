@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 Route::inertia('/', 'welcome')->name('home');
 
 Route::get('dashboard', DashboardController::class)
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'cache.headers:private;no_store'])
     ->name('dashboard');
 
 require __DIR__.'/settings.php';
