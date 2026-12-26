@@ -80,7 +80,7 @@ trait ProfileValidationRules
             'nullable',
             'string',
             'max:32',
-            'regex:/^\+?[0-9][0-9 .()\-]{6,30}$/',
+            'regex:/^[0-9]{10,11}$/',
             $userId === null
                 ? Rule::unique(User::class, 'phone')
                 : Rule::unique(User::class, 'phone')->ignore($userId),
