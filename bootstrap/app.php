@@ -6,8 +6,10 @@ use App\common\Foundation\SiteApplication;
 use App\common\Http\Middleware\EnsureTrustedSiteHost;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\shop\Http\Middleware\EnsureShopProfile;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -22,6 +24,7 @@ return SiteApplication::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(EnsureTrustedSiteHost::class);
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureShopProfile::class);
 
         $middleware->web(append: [
             AuthenticateSession::class,

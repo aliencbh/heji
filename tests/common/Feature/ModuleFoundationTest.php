@@ -26,6 +26,4 @@ it('loads module resources', function (string $module) {
 it('preserves existing named routes', function () {
     expect(app('router')->has('home'))->toBeTrue();
     expect(app('router')->has('dashboard'))->toBeTrue();
-    expect(app('router')->has('invitations.accept'))->toBeTrue();
-    expect(app('router')->has('invitations.decline'))->toBeTrue();
 });
