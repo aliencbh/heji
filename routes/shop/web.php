@@ -1,3 +1,11 @@
 <?php
 
-// Module routes will be registered here after authorization is implemented.
+use App\shop\Http\Middleware\EnsureShopProfile;
+use Illuminate\Support\Facades\Route;
+
+Route::domain('shop.laravel.backend')
+    ->name('shop.backend.')
+    ->middleware([EnsureShopProfile::class, 'auth', 'verified', 'can:shop.admin', 'cache.headers:private;no_store'])
+    ->group(function (): void {
+        Route::view('/', 'shop::backend.home')->name('home');
+    });

@@ -5,6 +5,8 @@ use App\common\Foundation\SiteApplication;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetTeamUrlDefaults;
+use App\shop\Http\Middleware\EnsureShopProfile;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
@@ -19,6 +21,7 @@ return SiteApplication::configure(basePath: dirname(__DIR__))
     ->withCommands([CreateSiteAdminCommand::class])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureShopProfile::class);
 
         $middleware->web(append: [
             HandleAppearance::class,
