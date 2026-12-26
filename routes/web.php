@@ -3,7 +3,9 @@
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::inertia('/', 'welcome')
+    ->middleware('cache.headers:private;no_store')
+    ->name('home');
 
 Route::get('dashboard', DashboardController::class)
     ->middleware(['auth', 'verified', 'cache.headers:private;no_store'])
