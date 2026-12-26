@@ -1,3 +1,11 @@
 <?php
 
-// Module routes will be registered here after authorization is implemented.
+use App\stock\Http\Middleware\EnsureStockProfile;
+use Illuminate\Support\Facades\Route;
+
+Route::domain('stock.laravel.backend')
+    ->name('stock.backend.')
+    ->middleware([EnsureStockProfile::class, 'auth', 'verified', 'can:stock.admin', 'cache.headers:private;no_store'])
+    ->group(function (): void {
+        Route::view('/', 'stock::backend.home')->name('home');
+    });
