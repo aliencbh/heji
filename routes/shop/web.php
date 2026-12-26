@@ -3,6 +3,12 @@
 use App\shop\Http\Middleware\EnsureShopProfile;
 use Illuminate\Support\Facades\Route;
 
+Route::domain('shop.laravel.frontend')
+    ->name('shop.frontend.')
+    ->group(function (): void {
+        Route::view('/', 'shop::frontend.home')->name('home');
+    });
+
 Route::domain('shop.laravel.backend')
     ->name('shop.backend.')
     ->middleware([EnsureShopProfile::class, 'auth', 'verified', 'can:shop.admin', 'cache.headers:private;no_store'])
