@@ -6,7 +6,6 @@ use App\common\Foundation\SiteApplication;
 use App\common\Http\Middleware\EnsureTrustedSiteHost;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
-use App\Http\Middleware\SetTeamUrlDefaults;
 use App\shop\Http\Middleware\EnsureShopProfile;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -32,7 +31,6 @@ return SiteApplication::configure(basePath: dirname(__DIR__))
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
-            SetTeamUrlDefaults::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

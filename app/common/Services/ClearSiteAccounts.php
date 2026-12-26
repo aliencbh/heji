@@ -18,9 +18,6 @@ class ClearSiteAccounts
             DB::table('sessions')->delete();
             DB::table('password_reset_tokens')->delete();
             DB::table('passkeys')->delete();
-            DB::table('team_invitations')->delete();
-            DB::table('team_members')->delete();
-            DB::table('teams')->delete();
             User::query()->delete();
 
             return $count;

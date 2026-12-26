@@ -1,6 +1,5 @@
 <?php
 
-use App\Actions\Teams\CreateTeam;
 use App\common\Foundation\SiteProfile;
 use App\common\Services\CreateSiteAdministrator;
 use App\Models\User;
@@ -19,7 +18,7 @@ beforeEach(function () {
     $this->app->instance(UncompromisedVerifier::class, $verifier);
 });
 
-it('creates a new administrator with a hashed password and a personal team but no verified email', function () {
+it('creates a new administrator with a hashed password but no verified email', function () {
     $password = 'Fixture-Strong-1234!';
     $user = app(CreateSiteAdministrator::class)->create(' Administrator ', 'ADMIN@example.test', $password, $password)->refresh();
 
@@ -29,9 +28,7 @@ it('creates a new administrator with a hashed password and a personal team but n
         ->and($user->is_site_admin)->toBeTrue()
         ->and($user->email_verified_at)->toBeNull()
         ->and($user->password)->not->toBe($password)
-        ->and(Hash::check($password, $user->password))->toBeTrue()
-        ->and($user->personalTeam())->not->toBeNull()
-        ->and($user->current_team_id)->toBe($user->personalTeam()->id);
+        ->and(Hash::check($password, $user->password))->toBeTrue();
 
     config(['heji.profile' => 'shop.dev']);
     expect(Gate::forUser($user)->allows('shop.admin'))->toBeFalse();
@@ -78,15 +75,6 @@ it('never promotes an existing account even when email case differs', function (
     expect(fn () => app(CreateSiteAdministrator::class)->create('Admin', 'existing@example.test', $password, $password))
         ->toThrow(ValidationException::class);
     expect($user->fresh()->is_site_admin)->toBeFalse();
-});
-
-it('rolls back administrator creation if team creation fails', function () {
-    $team = Mockery::mock(CreateTeam::class);
-    $team->shouldReceive('handle')->once()->andThrow(RuntimeException::class);
-    $password = 'Fixture-Strong-1234!';
-    expect(fn () => (new CreateSiteAdministrator($team))->create('Admin', 'rollback@example.test', $password, $password))
-        ->toThrow(RuntimeException::class);
-    expect(User::where('email', 'rollback@example.test')->exists())->toBeFalse();
 });
 
 it('refuses the native environment even if a config profile is forged', function () {

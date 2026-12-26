@@ -1,8 +1,6 @@
 <?php
 
 use App\common\Providers\SiteAuthorizationServiceProvider;
-use App\Enums\TeamRole;
-use App\Models\Team;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -12,7 +10,7 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)->use(RefreshDatabase::class);
 
-it('registers the provider and denies ordinary users including personal team owners', function () {
+it('registers the provider and denies ordinary users', function () {
     config(['heji.profile' => 'shop.dev']);
     $user = User::factory()->create()->refresh();
 
@@ -21,7 +19,6 @@ it('registers the provider and denies ordinary users including personal team own
         ->and($user->is_site_admin)->toBeFalse()
         ->and($user->isFillable('is_site_admin'))->toBeFalse()
         ->and($user->toArray())->not->toHaveKey('is_site_admin')
-        ->and($user->ownsTeam($user->personalTeam()))->toBeTrue()
         ->and(Gate::forUser($user)->allows('shop.admin'))->toBeFalse();
 });
 
@@ -51,16 +48,6 @@ it('denies all site gates without a valid selected profile', function (?string $
         expect(Gate::forUser($user)->allows($ability))->toBeFalse();
     }
 })->with(['native' => [null], 'invalid' => ['../shop']]);
-
-it('does not grant site administration to team administrators', function () {
-    config(['heji.profile' => 'shop.dev']);
-    $user = User::factory()->create();
-    $team = Team::factory()->create();
-    $team->members()->attach($user, ['role' => TeamRole::Admin->value]);
-
-    expect($user->teamRole($team))->toBe(TeamRole::Admin)
-        ->and(Gate::forUser($user)->allows('shop.admin'))->toBeFalse();
-});
 
 it('ignores forged in-memory admin and verification attributes and denies unsaved users', function () {
     config(['heji.profile' => 'shop.dev']);

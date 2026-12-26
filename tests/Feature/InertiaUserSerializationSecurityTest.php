@@ -12,7 +12,6 @@ test('shared Inertia user data omits sensitive fields', function (bool $verified
         'two_factor_recovery_codes' => encrypt(json_encode(['step-11-test-recovery-code'], JSON_THROW_ON_ERROR)),
         'is_site_admin' => true,
     ]);
-    $user->load('ownedTeams');
     $user->setAttribute('internal_note', 'step-13-test-internal-note');
 
     $this->withoutVite();
@@ -36,7 +35,6 @@ test('shared Inertia user data omits sensitive fields', function (bool $verified
             ->missing('auth.user.two_factor_recovery_codes')
             ->missing('auth.user.is_site_admin')
             ->missing('auth.user.internal_note')
-            ->missing('auth.user.owned_teams')
         );
 })->with([
     'verified email' => [true],

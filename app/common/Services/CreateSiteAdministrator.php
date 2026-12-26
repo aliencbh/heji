@@ -2,7 +2,6 @@
 
 namespace App\common\Services;
 
-use App\Actions\Teams\CreateTeam;
 use App\common\Foundation\SiteApplication;
 use App\common\Foundation\SiteProfile;
 use App\Models\User;
@@ -15,8 +14,6 @@ use RuntimeException;
 
 class CreateSiteAdministrator
 {
-    public function __construct(private CreateTeam $createTeam) {}
-
     public function assertTarget(): SiteProfile
     {
         $app = app();
@@ -66,6 +63,7 @@ class CreateSiteAdministrator
 
         Validator::make([
             'name' => $name,
+            'username' => $username,
             'email' => $email,
             'password' => $password,
             'password_confirmation' => $confirmation,
@@ -92,7 +90,6 @@ class CreateSiteAdministrator
                 'password' => $password,
             ]);
             $user->forceFill(['is_site_admin' => true])->save();
-            $this->createTeam->handle($user, $name."'s Team", isPersonal: true);
 
             return $user;
         });
