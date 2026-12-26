@@ -4,7 +4,11 @@ use App\common\Services\ClearSiteAccounts;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+pest()->extend(TestCase::class)->use(RefreshDatabase::class);
 
 it('requires an explicit force flag for noninteractive account cleanup', function () {
     $this->artisan('heji:accounts:clear', ['--no-interaction' => true])
