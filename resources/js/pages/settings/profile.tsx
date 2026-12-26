@@ -53,7 +53,7 @@ export default function Profile({
                                 <Input
                                     id="username"
                                     className="mt-1 block w-full"
-                                    value={auth.user.username ?? ''}
+                                    defaultValue={auth.user.username ?? ''}
                                     readOnly
                                     disabled
                                     aria-readonly="true"

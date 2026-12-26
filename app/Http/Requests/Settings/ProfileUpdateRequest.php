@@ -19,6 +19,7 @@ class ProfileUpdateRequest extends FormRequest
         if (is_string($this->input('email'))) {
             $this->merge(['email' => Str::lower($this->input('email'))]);
         }
+
     }
 
     /**

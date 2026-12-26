@@ -1,5 +1,6 @@
 <?php
 
+use App\common\Console\Commands\ClearSiteAccountsCommand;
 use App\common\Console\Commands\CreateSiteAdminCommand;
 use App\common\Foundation\SiteApplication;
 use App\common\Http\Middleware\EnsureTrustedSiteHost;
@@ -20,7 +21,7 @@ return SiteApplication::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withCommands([CreateSiteAdminCommand::class])
+    ->withCommands([CreateSiteAdminCommand::class, ClearSiteAccountsCommand::class])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(EnsureTrustedSiteHost::class);
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
