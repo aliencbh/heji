@@ -3,7 +3,7 @@ name: tests
 on:
   push:
     branches:
-      - main
+      - master
   pull_request:
 
 permissions:
@@ -12,6 +12,19 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:19.0-trixie@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
+        env:
+          POSTGRES_PASSWORD: ci-bootstrap-only
+        ports:
+          - '127.0.0.1::5432'
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
 
     steps:
       - name: Checkout code
@@ -23,6 +36,7 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.6'
+          extensions: pdo_pgsql
           tools: composer:v2
           coverage: none
 
@@ -31,8 +45,44 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Setup Application
-        run: composer setup
+      - name: Prepare the PostgreSQL test database
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          TEST_DB_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          umask 077
+          test_password=$(openssl rand -hex 24)
+          printf '::add-mask::%s\n' "$test_password"
 
-      - name: Run CI Checks
-        run: composer ci:check
+          docker exec -i "$POSTGRES_CONTAINER" psql -X -U postgres -d postgres \
+            --set=ON_ERROR_STOP=1 --set="test_password=$test_password" <<'SQL'
+          CREATE ROLE heji_testing LOGIN PASSWORD :'test_password';
+          CREATE DATABASE heji_testing OWNER heji_testing;
+          SQL
+
+          cp .env.testing.example .env.testing
+          sed -i \
+            -e "s/^DB_PORT=.*/DB_PORT=$TEST_DB_PORT/" \
+            -e "s/^DB_PASSWORD=.*/DB_PASSWORD=$test_password/" \
+            .env.testing
+
+      - name: Install dependencies and build assets
+        env:
+          APP_ENV: testing
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          php artisan key:generate --env=testing --no-interaction
+          npm ci
+          npm run build
+
+      - name: Run Laravel tests
+        run: php artisan test --env=testing
+
+      - name: Run quality checks
+        env:
+          APP_ENV: testing
+        run: |
+          npm run check
+          npm run types:check
+          composer lint:check
+          composer types:check
