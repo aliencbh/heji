@@ -1,6 +1,7 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import ContactBiometricVerification from '@/components/contact-biometric-verification';
 import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -34,7 +35,7 @@ export default function Profile({
                 <Heading
                     variant="small"
                     title="Profile"
-                    description="Your account is permanent. Update your name and email address below."
+                    description="Your account is permanent. Update your name, email address and phone number below."
                 />
 
                 <Form
@@ -102,6 +103,32 @@ export default function Profile({
                                     message={errors.email}
                                 />
                             </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="phone">Phone number</Label>
+
+                                <Input
+                                    id="phone"
+                                    type="tel"
+                                    className="mt-1 block w-full"
+                                    defaultValue={auth.user.phone ?? ''}
+                                    name="phone"
+                                    autoComplete="tel"
+                                    placeholder="Phone number"
+                                />
+
+                                <InputError
+                                    className="mt-2"
+                                    message={errors.phone}
+                                />
+                            </div>
+
+                            <ContactBiometricVerification />
+
+                            <InputError
+                                className="mt-2"
+                                message={errors.biometric}
+                            />
 
                             {mustVerifyEmail &&
                                 auth.user.email_verified_at === null && (

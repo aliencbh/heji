@@ -46,6 +46,7 @@ class HandleInertiaRequests extends Middleware
                     'name',
                     'username',
                     'email',
+                    'phone',
                     'email_verified_at',
                     'created_at',
                     'updated_at',

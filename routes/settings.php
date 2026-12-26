@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\ProfileBiometricVerificationController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Teams\TeamController;
 use App\Http\Controllers\Teams\TeamInvitationController;
@@ -14,6 +15,16 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+    Route::get('settings/profile/biometric/{factor}/options', [ProfileBiometricVerificationController::class, 'options'])
+        ->whereIn('factor', ['fingerprint', 'face'])
+        ->middleware('throttle:10,1')
+        ->name('profile.biometric.options');
+
+    Route::post('settings/profile/biometric/{factor}', [ProfileBiometricVerificationController::class, 'verify'])
+        ->whereIn('factor', ['fingerprint', 'face'])
+        ->middleware('throttle:10,1')
+        ->name('profile.biometric.verify');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
