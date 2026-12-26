@@ -2,14 +2,14 @@
 
 Install the four PHP files over the project at their relative paths. This patch retains existing `.env` and `.env.testing` behavior. It does not include or modify any secrets, databases, roles, migrations, or Redis settings.
 
-| HEJI_SITE_PROFILE | DB_DATABASE | DB_USERNAME |
-| --- | --- | --- |
-| shop | heji_shop | heji_shop |
-| shop.dev | heji_shop_dev | heji_shop_dev |
-| stock | heji_stock | heji_stock |
-| stock.dev | heji_stock_dev | heji_stock_dev |
-| recipe | heji_recipe | heji_recipe |
-| recipe.dev | heji_recipe_dev | heji_recipe_dev |
+| HEJI_SITE_PROFILE | DB_DATABASE     | DB_USERNAME     |
+| ----------------- | --------------- | --------------- |
+| shop              | heji_shop       | heji_shop       |
+| shop.dev          | heji_shop_dev   | heji_shop_dev   |
+| stock             | heji_stock      | heji_stock      |
+| stock.dev         | heji_stock_dev  | heji_stock_dev  |
+| recipe            | heji_recipe     | heji_recipe     |
+| recipe.dev        | heji_recipe_dev | heji_recipe_dev |
 
 Each selected site's config must use `DB_CONNECTION=pgsql`, a nonempty password, a single TCP hostname or IP, a valid port, and an empty or null `DB_URL`. Existing template settings are compatible after a password is supplied. The guard checks the resolved configuration before providers are registered, even if configuration is cached. It rejects alternative connection options, read/write overrides, alternate pool database/port, non-public schema, nonempty table prefix, and unexpected driver or database identities. Only the validated `pgsql` named connection is retained for selected profiles; Redis is unchanged. Other deployment options (including TLS certificate configuration) require an explicit reviewed extension of the allowlist. The existing `DB_SSLMODE` must be a recognized libpq mode; this patch does not enforce TLS, which must be configured and verified before production use.
 

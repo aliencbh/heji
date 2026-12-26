@@ -2,14 +2,14 @@
 
 Install the four PHP files at their relative paths. This patch is based on the current GitHub SiteApplication and SiteApplicationTest files, and preserves the existing PostgreSQL guard and non-profile testing behavior. No .env files or secrets are included. No database migrations, driver changes, Redis ACL changes, or service restarts are required by this patch.
 
-| HEJI_SITE_PROFILE | REDIS_USERNAME | REDIS_PREFIX | REDIS_DB | REDIS_CACHE_DB |
-| --- | --- | --- | --- | --- |
-| shop | heji_shop | heji_shop: | 0 | 1 |
-| shop.dev | heji_shop_dev | heji_shop_dev: | 2 | 3 |
-| stock | heji_stock | heji_stock: | 4 | 5 |
-| stock.dev | heji_stock_dev | heji_stock_dev: | 6 | 7 |
-| recipe | heji_recipe | heji_recipe: | 8 | 9 |
-| recipe.dev | heji_recipe_dev | heji_recipe_dev: | 10 | 11 |
+| HEJI_SITE_PROFILE | REDIS_USERNAME  | REDIS_PREFIX     | REDIS_DB | REDIS_CACHE_DB |
+| ----------------- | --------------- | ---------------- | -------- | -------------- |
+| shop              | heji_shop       | heji_shop:       | 0        | 1              |
+| shop.dev          | heji_shop_dev   | heji_shop_dev:   | 2        | 3              |
+| stock             | heji_stock      | heji_stock:      | 4        | 5              |
+| stock.dev         | heji_stock_dev  | heji_stock_dev:  | 6        | 7              |
+| recipe            | heji_recipe     | heji_recipe:     | 8        | 9              |
+| recipe.dev        | heji_recipe_dev | heji_recipe_dev: | 10       | 11             |
 
 ## Scope and restrictions
 

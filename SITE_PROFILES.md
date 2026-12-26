@@ -2,14 +2,14 @@
 
 This patch selects one of the six existing environment files using the trusted process environment variable `HEJI_SITE_PROFILE`. It does not infer a profile from HTTP Host, URL, headers, cookies, or request body. No secret files are included or changed.
 
-| Process selector | File | APP_ENV | APP_DEBUG |
-| --- | --- | --- | --- |
-| shop | .env.shop | production | false |
-| shop.dev | .env.shop.dev | local | true |
-| stock | .env.stock | production | false |
-| stock.dev | .env.stock.dev | local | true |
-| recipe | .env.recipe | production | false |
-| recipe.dev | .env.recipe.dev | local | true |
+| Process selector | File            | APP_ENV    | APP_DEBUG |
+| ---------------- | --------------- | ---------- | --------- |
+| shop             | .env.shop       | production | false     |
+| shop.dev         | .env.shop.dev   | local      | true      |
+| stock            | .env.stock      | production | false     |
+| stock.dev        | .env.stock.dev  | local      | true      |
+| recipe           | .env.recipe     | production | false     |
+| recipe.dev       | .env.recipe.dev | local      | true      |
 
 With the selector absent, Laravel retains native `.env` and `.env.testing` behavior. Missing/unreadable selected files, invalid profiles, conflicting `--env`, unexpected suffixes, and mismatched environment/debug/cache markers stop bootstrap. Set `HEJI_SITE_PROFILE` in the operating system process, not in a dotenv file. For selected profiles, Laravel config, routes, events, services and packages use fixed profile-specific paths in `bootstrap/cache`, e.g. `shop.dev-config.php`. Clear/rebuild caches after environment file edits. Do not share caches across deployments or copy cache files between profiles.
 
