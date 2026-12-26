@@ -10,7 +10,6 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -38,7 +37,7 @@ class ProfileController extends Controller
         $contactChanged = $this->contactDetailsChanged($user, $validated);
 
         if ($contactChanged && ! $this->hasRecentBiometricVerification($request, $user)) {
-            throw ValidationException::withMessages([
+            return to_route('profile.edit')->withErrors([
                 'biometric' => __('Fingerprint and face verification are required before changing email or phone.'),
             ]);
         }

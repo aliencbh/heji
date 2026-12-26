@@ -17,6 +17,15 @@ test('profile information can be updated', function () {
 
     $response = $this
         ->actingAs($user)
+        ->withSession([
+            'profile.biometric' => [
+                'user_id' => (string) $user->id,
+                'fingerprint_verified_at' => now()->timestamp,
+                'face_verified_at' => now()->timestamp,
+                'fingerprint_passkey_id' => '11',
+                'face_passkey_id' => '22',
+            ],
+        ])
         ->patch(route('profile.update'), [
             'name' => 'Test User',
             'email' => 'test@example.com',
@@ -38,6 +47,15 @@ test('email is stored in lowercase so the user can still log in', function () {
 
     $this
         ->actingAs($user)
+        ->withSession([
+            'profile.biometric' => [
+                'user_id' => (string) $user->id,
+                'fingerprint_verified_at' => now()->timestamp,
+                'face_verified_at' => now()->timestamp,
+                'fingerprint_passkey_id' => '11',
+                'face_passkey_id' => '22',
+            ],
+        ])
         ->patch(route('profile.update'), [
             'name' => 'Test User',
             'email' => 'Test@Example.com',
