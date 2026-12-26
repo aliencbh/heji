@@ -24,3 +24,9 @@ it('rejects the stock frontend host for another site profile', function () {
 
     $this->get('https://stock.laravel.frontend/')->assertNotFound();
 });
+
+it('rejects the stock frontend host without a selected site profile', function () {
+    config(['heji.profile' => null]);
+
+    $this->get('https://stock.laravel.frontend/')->assertNotFound();
+});

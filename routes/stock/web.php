@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::domain('stock.laravel.frontend')
     ->name('stock.frontend.')
+    ->middleware(EnsureStockProfile::class)
     ->group(function (): void {
         Route::view('/', 'stock::frontend.home')->name('home');
     });
