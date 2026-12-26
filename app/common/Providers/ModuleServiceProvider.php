@@ -3,6 +3,7 @@
 namespace App\common\Providers;
 
 use App\common\Foundation\SiteProfile;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Support\ServiceProvider;
 
 final class ModuleServiceProvider extends ServiceProvider
@@ -10,7 +11,7 @@ final class ModuleServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $modules = ['common', 'shop', 'stock', 'recipe'];
-        $profile = $this->app['config']->get('heji.profile');
+        $profile = $this->app->make(ConfigRepository::class)->get('heji.profile');
 
         // SiteApplication validates the profile before providers are loaded.
         // Keep all modules available to the native, isolated test environment.

@@ -6,6 +6,7 @@ use App\common\Cache\SiteRedisStore;
 use Illuminate\Cache\CacheManager;
 use Illuminate\Cache\Console\ClearCommand;
 use Illuminate\Cache\Repository;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
@@ -15,7 +16,7 @@ final class SiteCacheProtectionServiceProvider extends ServiceProvider
     {
         // SiteApplication validates this configuration against the process profile
         // before providers are registered, including when config is cached.
-        $selected = $this->app['config']->get('heji.profile') !== null;
+        $selected = $this->app->make(ConfigRepository::class)->get('heji.profile') !== null;
 
         ClearCommand::prohibit($selected);
 

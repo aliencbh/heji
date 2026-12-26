@@ -6,6 +6,7 @@ use App\common\Foundation\SiteProfile;
 use App\common\Foundation\SiteQueueGuard;
 use App\common\Foundation\SiteWorkerGuard;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\ServiceProvider;
 
@@ -13,7 +14,7 @@ final class SiteWorkerProtectionServiceProvider extends ServiceProvider
 {
     public function boot(Dispatcher $events): void
     {
-        $profile = $this->app['config']->get('heji.profile');
+        $profile = $this->app->make(ConfigRepository::class)->get('heji.profile');
 
         if ($profile === null) {
             return;
@@ -33,7 +34,7 @@ final class SiteWorkerProtectionServiceProvider extends ServiceProvider
             );
 
             // Recheck the resolved queue configuration before trusting defaults.
-            SiteQueueGuard::assertSafe($site, $this->app['config']->get('queue'));
+            SiteQueueGuard::assertSafe($site, $this->app->make(ConfigRepository::class)->get('queue'));
             SiteWorkerGuard::assertOptions(
                 $site,
                 $event->input->getArguments()['connection'] ?? null,

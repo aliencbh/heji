@@ -3,6 +3,7 @@
 namespace App\common\Providers;
 
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Queue\Console\ClearCommand;
 use Illuminate\Queue\Console\FlushFailedCommand;
@@ -13,7 +14,7 @@ final class SiteQueueProtectionServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $selected = $this->app['config']->get('heji.profile') !== null;
+        $selected = $this->app->make(ConfigRepository::class)->get('heji.profile') !== null;
 
         // Also protect these commands when invoked without console events.
         ClearCommand::prohibit($selected);
@@ -22,7 +23,7 @@ final class SiteQueueProtectionServiceProvider extends ServiceProvider
 
     public function boot(Dispatcher $events): void
     {
-        if ($this->app['config']->get('heji.profile') === null) {
+        if ($this->app->make(ConfigRepository::class)->get('heji.profile') === null) {
             return;
         }
 

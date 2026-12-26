@@ -3,6 +3,7 @@
 namespace App\common\Providers;
 
 use App\Models\User;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -17,7 +18,7 @@ final class SiteAuthorizationServiceProvider extends ServiceProvider
 
     private function canAccess(User $user, string $module): bool
     {
-        $selected = match ($this->app['config']->get('heji.profile')) {
+        $selected = match ($this->app->make(ConfigRepository::class)->get('heji.profile')) {
             'shop', 'shop.dev' => 'shop',
             'stock', 'stock.dev' => 'stock',
             'recipe', 'recipe.dev' => 'recipe',
