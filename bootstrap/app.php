@@ -6,6 +6,7 @@ use App\common\Foundation\SiteApplication;
 use App\common\Http\Middleware\EnsureTrustedSiteHost;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\recipe\Http\Middleware\EnsureRecipeProfile;
 use App\shop\Http\Middleware\EnsureShopProfile;
 use App\stock\Http\Middleware\EnsureStockProfile;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -27,6 +28,7 @@ return SiteApplication::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
         $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureShopProfile::class);
         $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureStockProfile::class);
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureRecipeProfile::class);
 
         $middleware->web(append: [
             AuthenticateSession::class,
