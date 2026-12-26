@@ -3,6 +3,12 @@
 use App\stock\Http\Middleware\EnsureStockProfile;
 use Illuminate\Support\Facades\Route;
 
+Route::domain('stock.laravel.frontend')
+    ->name('stock.frontend.')
+    ->group(function (): void {
+        Route::view('/', 'stock::frontend.home')->name('home');
+    });
+
 Route::domain('stock.laravel.backend')
     ->name('stock.backend.')
     ->middleware([EnsureStockProfile::class, 'auth', 'verified', 'can:stock.admin', 'cache.headers:private;no_store'])
