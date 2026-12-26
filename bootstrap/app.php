@@ -2,6 +2,7 @@
 
 use App\common\Console\Commands\CreateSiteAdminCommand;
 use App\common\Foundation\SiteApplication;
+use App\common\Http\Middleware\EnsureTrustedSiteHost;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetTeamUrlDefaults;
@@ -20,6 +21,7 @@ return SiteApplication::configure(basePath: dirname(__DIR__))
     )
     ->withCommands([CreateSiteAdminCommand::class])
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(EnsureTrustedSiteHost::class);
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
         $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureShopProfile::class);
 
