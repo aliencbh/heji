@@ -99,11 +99,15 @@ it('prevents privilege escalation during public registration', function () {
 it('prevents privilege escalation during profile updates', function () {
     config(['heji.profile' => 'stock.dev']);
     $user = User::factory()->create();
+
+    config(['heji.profile' => null]);
     $this->actingAs($user)->patch(route('profile.update'), [
         'name' => 'Updated User',
         'email' => $user->email,
         'is_site_admin' => true,
     ])->assertSessionHasNoErrors()->assertRedirect();
+
+    config(['heji.profile' => 'stock.dev']);
     expect($user->fresh()->is_site_admin)->toBeFalse()
         ->and(Gate::forUser($user)->allows('stock.admin'))->toBeFalse();
 });
