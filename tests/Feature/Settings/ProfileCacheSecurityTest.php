@@ -1,10 +1,6 @@
 <?php
 
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
-
-pest()->extend(TestCase::class)->use(RefreshDatabase::class);
 
 it('marks authenticated settings responses as private and uncacheable', function (string $routeName, bool $requiresPasswordConfirmation) {
     $user = User::factory()->create();
