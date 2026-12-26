@@ -8,6 +8,7 @@ use App\Concerns\ProfileValidationRules;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
@@ -26,6 +27,12 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
+        foreach (['username', 'email'] as $field) {
+            if (is_string($input[$field] ?? null)) {
+                $input[$field] = Str::lower(trim($input[$field]));
+            }
+        }
+
         $validated = Validator::make($input, [
             'username' => $this->usernameRules(),
             ...$this->profileRules(),

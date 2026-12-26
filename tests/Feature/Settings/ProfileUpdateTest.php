@@ -49,7 +49,7 @@ test('email is stored in lowercase so the user can still log in', function () {
     $this->post(route('logout'));
 
     $this->post(route('login.store'), [
-        'username' => $user->username,
+        'username' => strtoupper($user->username),
         'password' => 'password',
     ]);
 
