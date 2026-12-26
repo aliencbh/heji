@@ -101,7 +101,7 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    'middleware' => ['web', 'cache.headers:private;no_store'],
 
     /*
     |--------------------------------------------------------------------------
