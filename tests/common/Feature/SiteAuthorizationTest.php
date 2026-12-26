@@ -83,6 +83,7 @@ it('denies an unverified administrator even with a stale verified user model', f
 it('prevents privilege escalation during public registration', function () {
     config(['heji.profile' => 'shop.dev']);
     $this->post(route('register.store'), [
+        'username' => 'site_gate_fixture',
         'name' => 'Ordinary User',
         'email' => 'site-gate-fixture@example.test',
         'password' => 'password',
