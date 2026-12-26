@@ -24,3 +24,9 @@ it('rejects the shop frontend host for another site profile', function () {
 
     $this->get('https://shop.laravel.frontend/')->assertNotFound();
 });
+
+it('rejects the shop frontend host without a selected site profile', function () {
+    config(['heji.profile' => null]);
+
+    $this->get('https://shop.laravel.frontend/')->assertNotFound();
+});
