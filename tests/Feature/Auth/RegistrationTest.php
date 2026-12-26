@@ -35,6 +35,7 @@ test('registration screen includes team invitation context', function () {
 
 test('new users can register', function () {
     $response = $this->post(route('register.store'), [
+        'username' => 'testuser',
         'name' => 'Test User',
         'email' => 'test@example.com',
         'password' => 'password',
@@ -44,5 +45,6 @@ test('new users can register', function () {
     $this->assertAuthenticated();
 
     $user = User::where('email', 'test@example.com')->first();
+    expect($user?->username)->toBe('testuser');
     $response->assertRedirect(route('dashboard'));
 });

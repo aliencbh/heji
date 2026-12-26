@@ -34,7 +34,7 @@ export default function Profile({
                 <Heading
                     variant="small"
                     title="Profile"
-                    description="Update your name and email address"
+                    description="Your account is permanent. Update your name and email address below."
                 />
 
                 <Form
@@ -46,6 +46,24 @@ export default function Profile({
                 >
                     {({ processing, errors }) => (
                         <>
+                            <div className="grid gap-2">
+                                <Label htmlFor="username">Account</Label>
+
+                                <Input
+                                    id="username"
+                                    className="mt-1 block w-full"
+                                    value={auth.user.username ?? ''}
+                                    readOnly
+                                    disabled
+                                    aria-readonly="true"
+                                    autoComplete="username"
+                                />
+
+                                <p className="text-sm text-muted-foreground">
+                                    This account identifier cannot be changed.
+                                </p>
+                            </div>
+
                             <div className="grid gap-2">
                                 <Label htmlFor="name">Name</Label>
 
@@ -75,7 +93,7 @@ export default function Profile({
                                     defaultValue={auth.user.email}
                                     name="email"
                                     required
-                                    autoComplete="username"
+                                    autoComplete="email"
                                     placeholder="Email address"
                                 />
 

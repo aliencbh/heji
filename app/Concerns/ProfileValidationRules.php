@@ -23,6 +23,24 @@ trait ProfileValidationRules
     }
 
     /**
+     * Get the validation rules used to create a user account identifier.
+     *
+     * @return array<int, Unique|ValidationRule|array<mixed>|string>
+     */
+    protected function usernameRules(?int $userId = null): array
+    {
+        return [
+            'required',
+            'string',
+            'max:64',
+            'regex:/^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/',
+            $userId === null
+                ? Rule::unique(User::class, 'username')
+                : Rule::unique(User::class, 'username')->ignore($userId),
+        ];
+    }
+
+    /**
      * Get the validation rules used to validate user names.
      *
      * @return array<int, Unique|ValidationRule|array<mixed>|string>

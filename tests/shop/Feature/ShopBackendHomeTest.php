@@ -22,7 +22,7 @@ it('lets verified shop administrators sign in and return to the backend home', f
         ->assertSessionHas('url.intended', 'https://shop.laravel.backend');
 
     $this->post('https://shop.laravel.backend/login', [
-        'email' => $user->email,
+        'username' => $user->username,
         'password' => 'password',
     ])->assertRedirect('https://shop.laravel.backend');
     $this->assertAuthenticatedAs($user);

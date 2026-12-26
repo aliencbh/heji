@@ -24,6 +24,7 @@ it('creates a new administrator with a hashed password and a personal team but n
     $user = app(CreateSiteAdministrator::class)->create(' Administrator ', 'ADMIN@example.test', $password, $password)->refresh();
 
     expect($user->name)->toBe('Administrator')
+        ->and($user->username)->toBe('admin')
         ->and($user->email)->toBe('admin@example.test')
         ->and($user->is_site_admin)->toBeTrue()
         ->and($user->email_verified_at)->toBeNull()

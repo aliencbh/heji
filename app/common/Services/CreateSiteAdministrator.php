@@ -50,6 +50,14 @@ class CreateSiteAdministrator
 
         $name = trim($name);
         $email = Str::lower(trim($email));
+        $username = Str::of(Str::before($email, '@'))
+            ->lower()
+            ->replaceMatches('/[^a-z0-9._-]+/', '_')
+            ->trim('._-')
+            ->substr(0, 64)
+            ->value();
+
+        $username = $username !== '' ? $username : 'user';
 
         // Bcrypt accepts at most 72 bytes, not 72 Unicode characters.
         if (strlen($password) > 72) {
@@ -63,16 +71,26 @@ class CreateSiteAdministrator
             'password_confirmation' => $confirmation,
         ], [
             'name' => ['required', 'string', 'max:200'],
+            'username' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9][a-z0-9._-]{2,63}$/'],
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'confirmed', Password::min(16)->mixedCase()->letters()->numbers()->symbols()->uncompromised()],
         ])->validate();
 
-        return DB::transaction(function () use ($name, $email, $password): User {
+        return DB::transaction(function () use ($name, $username, $email, $password): User {
             if (User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
                 throw ValidationException::withMessages(['email' => 'Account already exists.']);
             }
 
-            $user = User::create(['name' => $name, 'email' => $email, 'password' => $password]);
+            if (User::query()->where('username', $username)->exists()) {
+                throw ValidationException::withMessages(['username' => 'Account identifier already exists.']);
+            }
+
+            $user = User::create([
+                'name' => $name,
+                'username' => $username,
+                'email' => $email,
+                'password' => $password,
+            ]);
             $user->forceFill(['is_site_admin' => true])->save();
             $this->createTeam->handle($user, $name."'s Team", isPersonal: true);
 

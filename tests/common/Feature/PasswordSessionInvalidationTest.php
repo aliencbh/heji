@@ -24,7 +24,7 @@ function passwordSessionBrowserCookies(?Cookie $cookie = null): array
 function passwordSessionLogin(TestCase $test, User $user): Cookie
 {
     $response = $test->call('POST', route('login.store'), [
-        'email' => $user->email,
+        'username' => $user->username,
         'password' => 'password',
     ], passwordSessionBrowserCookies())->assertRedirect()->assertSessionHasNoErrors();
 

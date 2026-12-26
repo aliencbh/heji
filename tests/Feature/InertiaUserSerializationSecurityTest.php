@@ -21,9 +21,10 @@ test('shared Inertia user data omits sensitive fields', function (bool $verified
         ->get(route('home'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->has('auth.user', 6)
+            ->has('auth.user', 7)
             ->where('auth.user.id', $user->id)
             ->where('auth.user.name', $user->name)
+            ->where('auth.user.username', $user->username)
             ->where('auth.user.email', $user->email)
             ->where('auth.user.email_verified_at', $user->email_verified_at?->toJSON())
             ->where('auth.user.created_at', $user->created_at?->toJSON())

@@ -10,7 +10,7 @@ test('successful password login rotates the session identifier', function () {
     $before = $this->app['session']->getId();
 
     $response = $this->post(route('login.store'), [
-        'email' => $user->email,
+        'username' => $user->username,
         'password' => 'password',
     ]);
 
