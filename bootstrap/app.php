@@ -2,9 +2,10 @@
 
 use App\common\Console\Commands\ClearSiteAccountsCommand;
 use App\common\Console\Commands\CreateSiteAdminCommand;
+use App\common\Console\Commands\DatabaseBackupCommand;
 use App\common\Console\Commands\GrantSiteDeveloperCommand;
 use App\common\Console\Commands\ImportTestLogsCommand;
-use App\common\Console\Commands\DatabaseBackupCommand;
+use App\common\Console\Commands\SecureDatabaseAuditCommand;
 use App\common\Foundation\SiteApplication;
 use App\common\Http\Middleware\EnsureTrustedSiteHost;
 use App\common\Http\Middleware\IdentifyDatabaseAuditActor;
@@ -14,13 +15,13 @@ use App\Http\Middleware\SecureResponseHeaders;
 use App\recipe\Http\Middleware\EnsureRecipeProfile;
 use App\shop\Http\Middleware\EnsureShopProfile;
 use App\stock\Http\Middleware\EnsureStockProfile;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\AuthenticateSession;
-use Illuminate\Console\Scheduling\Schedule;
 
 return SiteApplication::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -31,7 +32,14 @@ return SiteApplication::configure(basePath: dirname(__DIR__))
             require __DIR__.'/../routes/common/internal-container-errors.php';
         },
     )
-    ->withCommands([CreateSiteAdminCommand::class, ClearSiteAccountsCommand::class, GrantSiteDeveloperCommand::class, ImportTestLogsCommand::class, DatabaseBackupCommand::class])
+    ->withCommands([
+        CreateSiteAdminCommand::class,
+        ClearSiteAccountsCommand::class,
+        GrantSiteDeveloperCommand::class,
+        ImportTestLogsCommand::class,
+        DatabaseBackupCommand::class,
+        SecureDatabaseAuditCommand::class,
+    ])
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('heji:database-backup')->everyMinute()->withoutOverlapping(65)->onOneServer();
     })

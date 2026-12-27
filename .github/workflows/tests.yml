@@ -58,6 +58,9 @@ jobs:
             --set=ON_ERROR_STOP=1 --set="test_password=$test_password" <<'SQL'
           CREATE ROLE heji_testing LOGIN PASSWORD :'test_password';
           CREATE DATABASE heji_testing OWNER heji_testing;
+          CREATE ROLE heji_shop_dev NOLOGIN;
+          CREATE DATABASE heji_shop_dev;
+          COMMENT ON DATABASE heji_shop_dev IS 'Disposable Heji audit permission test database';
           SQL
 
           cp .env.testing.example .env.testing
@@ -76,6 +79,8 @@ jobs:
           npm run build
 
       - name: Run Laravel tests
+        env:
+          HEJI_AUDIT_TEST_ADMIN_PASSWORD: ci-bootstrap-only
         run: php artisan test --env=testing
 
       - name: Run quality checks
