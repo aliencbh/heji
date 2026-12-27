@@ -38,7 +38,7 @@ export default function PasskeyVerify({
             if (onSuccess) {
                 onSuccess(response);
             } else {
-                router.visit(response.redirect ?? '/dashboard');
+                router.visit(response.redirect ?? '/');
             }
         },
     });

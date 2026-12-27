@@ -22,5 +22,5 @@ test('new users can register', function () {
     expect($user?->username)->toBe('testuser')
         ->and($user?->id)->toBeGreaterThan(User::DEVELOPER_ID);
     $this->assertDatabaseMissing('users', ['id' => User::DEVELOPER_ID]);
-    $response->assertRedirect(route('dashboard'));
+    $response->assertRedirect(route('home'));
 });

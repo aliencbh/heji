@@ -10,7 +10,7 @@ test('users authenticate with their account identifier', function () {
     $this->post(route('login.store'), [
         'username' => 'ACCOUNT_USER',
         'password' => 'password',
-    ])->assertRedirect(route('dashboard'));
+    ])->assertRedirect(route('home'));
 
     $this->assertAuthenticatedAs($user);
 });
@@ -32,7 +32,7 @@ test('registration stores account and email in lowercase', function () {
         'email' => 'Test@Example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
-    ])->assertRedirect(route('dashboard'));
+    ])->assertRedirect(route('home'));
 
     $user = User::query()->where('username', 'account_user')->first();
 

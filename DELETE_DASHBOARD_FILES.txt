@@ -1,0 +1,5 @@
+Delete these obsolete files after extracting the package:
+
+app/Http/Controllers/DashboardController.php
+resources/js/pages/dashboard.tsx
+tests/Feature/DashboardCacheSecurityTest.php

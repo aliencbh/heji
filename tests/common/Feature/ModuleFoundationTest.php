@@ -25,5 +25,8 @@ it('loads module resources', function (string $module) {
 
 it('preserves existing named routes', function () {
     expect(app('router')->has('home'))->toBeTrue();
-    expect(app('router')->has('dashboard'))->toBeTrue();
+});
+
+it('does not register the removed dashboard route', function () {
+    expect(app('router')->has('dashboard'))->toBeFalse();
 });

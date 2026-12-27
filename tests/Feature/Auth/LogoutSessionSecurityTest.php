@@ -6,7 +6,7 @@ test('logout invalidates the session and regenerates the CSRF token', function (
     $user = User::factory()->create();
 
     // Establish an authenticated session before recording its identifiers.
-    $this->actingAs($user)->get(route('dashboard'));
+    $this->actingAs($user)->get(route('home'));
 
     $beforeSessionId = $this->app['session']->getId();
     $beforeToken = $this->app['session']->token();
