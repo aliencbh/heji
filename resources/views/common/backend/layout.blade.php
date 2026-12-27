@@ -268,8 +268,8 @@
             (() => {
                 const shell = document.getElementById('backend-shell');
                 const toggle = document.getElementById('backend-sidebar-toggle');
-                const storageKey = 'heji.backend.sidebar.v7';
-                const interactionKey = 'heji.backend.sidebar.v7.clicked';
+                const storageKey = 'heji.backend.sidebar.v8';
+                const interactionKey = 'heji.backend.sidebar.v8.clicked';
 
                 if (!shell || !toggle) {
                     return;
@@ -322,6 +322,6 @@
                 apply();
             })();
         </script>
-        <script src="{{ asset('common/js/backend-layout-v7.js') }}" defer></script>
+        <script src="{{ asset('common/js/backend-layout-v8.js') }}" defer></script>
     </body>
 </html>
