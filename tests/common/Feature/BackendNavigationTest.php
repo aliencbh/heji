@@ -25,7 +25,7 @@ it('renders the shared navigation and current page on each backend host', functi
         ->and($html->querySelector('#backend-sidebar-toggle[aria-controls="backend-sidebar"]'))->not->toBeNull()
         ->and($html->querySelector('#backend-sidebar-open[aria-controls="backend-sidebar"]'))->not->toBeNull()
         ->and($menu?->querySelector('a[aria-current="page"]')?->getAttribute('href'))->toBe('/')
-        ->and(trim($menu?->querySelector('a[href="/#backend-account"]')?->textContent ?? ''))->toBe('当前账号')
+        ->and($menu?->querySelector('a[href="/#backend-account"]'))->toBeNull()
         ->and(trim($breadcrumb?->querySelector('li span')?->textContent ?? ''))->toBe($siteName)
         ->and(trim($breadcrumb?->querySelector('[aria-current="page"]')?->textContent ?? ''))->toBe('后台首页')
         ->and($html->querySelector('a[href="#backend-content"]'))->not->toBeNull()

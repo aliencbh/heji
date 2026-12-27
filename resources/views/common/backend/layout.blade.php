@@ -62,14 +62,6 @@
                                         <span class="backend-sidebar-label">后台首页</span>
                                     </a>
                                 </li>
-                                <li>
-                                    <a href="{{ route($homeRoute, absolute: false) }}#backend-account"
-                                       class="backend-nav-link"
-                                       title="当前账号">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3"></circle><path d="M5 20a7 7 0 0 1 14 0"></path></svg>
-                                        <span class="backend-sidebar-label">当前账号</span>
-                                    </a>
-                                </li>
                             @endif
                             @can($categoryIndex)
                                 <li>
