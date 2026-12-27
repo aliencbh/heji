@@ -13,6 +13,7 @@ final class GrantSiteDeveloperCommand extends Command
 {
     protected $signature = 'heji:developer:grant
         {user : ID of the site account}
+        {--bootstrap : Promote verified account #1 to site administrator and developer}
         {--revoke : Remove developer access from the account}';
 
     protected $description = 'Grant or revoke developer access in the selected site database';
@@ -26,16 +27,24 @@ final class GrantSiteDeveloperCommand extends Command
             return self::FAILURE;
         }
 
+        $bootstrap = (bool) $this->option('bootstrap');
         $revoke = (bool) $this->option('revoke');
+        if ($bootstrap && ($userId !== 1 || $revoke)) {
+            $this->error('Use --bootstrap only to grant access to account #1.');
+
+            return self::FAILURE;
+        }
+
         $action = $revoke ? 'Revoke' : 'Grant';
+        $access = $bootstrap ? 'administrator and developer' : 'developer';
 
         try {
             $profile = $site->assertTarget();
-            if (! $this->confirm($action.' developer access '.($revoke ? 'from' : 'to').' account #'.$userId.' in '.$profile->value.'?')) {
+            if (! $this->confirm($action.' '.$access.' access '.($revoke ? 'from' : 'to').' account #'.$userId.' in '.$profile->value.'?')) {
                 return self::FAILURE;
             }
 
-            $updated = DB::transaction(function () use ($userId, $revoke): bool {
+            $updated = DB::transaction(function () use ($userId, $bootstrap, $revoke): bool {
                 $developer = BackendRole::query()->where('system_key', BackendRole::DEVELOPER)->sole();
                 $user = User::query()->lockForUpdate()->find($userId);
 
@@ -45,9 +54,12 @@ final class GrantSiteDeveloperCommand extends Command
 
                 $eligible = $revoke
                     ? $user->backend_role_id === $developer->id
-                    : $user->is_site_admin && $user->email_verified_at !== null;
+                    : $user->email_verified_at !== null && ($bootstrap || $user->is_site_admin);
 
-                return $eligible && $user->forceFill(['backend_role_id' => $revoke ? null : $developer->id])->save();
+                return $eligible && $user->forceFill([
+                    'backend_role_id' => $revoke ? null : $developer->id,
+                    'is_site_admin' => $bootstrap || $user->is_site_admin,
+                ])->save();
             });
         } catch (Throwable) {
             $this->error('Developer access change failed. Check the selected site, database migrations and account.');
@@ -56,7 +68,11 @@ final class GrantSiteDeveloperCommand extends Command
         }
 
         if (! $updated) {
-            $this->error($revoke ? 'No developer with that ID was found.' : 'No verified site administrator with that ID was found.');
+            $this->error(match (true) {
+                $bootstrap => 'Account #1 must exist and have a verified email address.',
+                $revoke => 'No developer with that ID was found.',
+                default => 'No verified site administrator with that ID was found.',
+            });
 
             return self::FAILURE;
         }
