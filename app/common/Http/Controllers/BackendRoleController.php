@@ -1,0 +1,160 @@
+<?php
+
+namespace App\common\Http\Controllers;
+
+use App\common\Models\BackendRole;
+use App\common\Services\BackendPages;
+use App\Concerns\ProfileValidationRules;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use LogicException;
+
+final class BackendRoleController extends Controller
+{
+    use ProfileValidationRules;
+
+    public function index(Request $request): View
+    {
+        return view('common::backend.roles.index', [
+            ...$this->viewData($request),
+            'roles' => BackendRole::query()->orderBy('id')->simplePaginate(25),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:60', Rule::unique('backend_roles', 'name')],
+        ]);
+
+        $role = BackendRole::query()->firstOrCreate(['name' => $data['name']], ['pages' => []]);
+
+        return redirect()->route($this->viewData($request)['rolesRoute'].'edit', ['role' => $role->id], 303)
+            ->with('role_status', '已新增角色。');
+    }
+
+    public function edit(Request $request, string $role): View
+    {
+        return view('common::backend.roles.edit', [
+            ...$this->viewData($request),
+            'role' => BackendRole::query()->findOrFail($role),
+        ]);
+    }
+
+    public function update(Request $request, string $role): RedirectResponse
+    {
+        $record = BackendRole::query()->findOrFail($role);
+        abort_if($record->system_key === BackendRole::DEVELOPER, 403);
+
+        $pages = array_keys(BackendPages::labels());
+        $data = $request->validate([
+            'pages' => ['sometimes', 'array', 'list', 'max:'.count($pages)],
+            'pages.*' => ['string', 'distinct:strict', Rule::in($pages)],
+        ]);
+        $selected = $data['pages'] ?? [];
+        $categoryPages = array_keys(BackendPages::GROUPS[BackendCategoryController::class]);
+
+        if (! in_array('categories.index', $selected, true) && array_intersect($selected, $categoryPages) !== []) {
+            throw ValidationException::withMessages(['pages' => '分配分类操作前，请先勾选分类管理。']);
+        }
+
+        $record->update(['pages' => $selected]);
+
+        return redirect()->route($this->viewData($request)['rolesRoute'].'edit', ['role' => $role], 303)
+            ->with('role_status', '已保存页面权限。');
+    }
+
+    public function membership(Request $request, string $role): RedirectResponse
+    {
+        $data = $request->validate([
+            'username' => $this->usernameFormatRules(),
+            'operation' => ['required', 'string', Rule::in(['assign', 'remove'])],
+        ]);
+
+        DB::transaction(function () use ($data, $role): void {
+            $record = BackendRole::query()->lockForUpdate()->findOrFail($role);
+            abort_if($record->system_key === BackendRole::DEVELOPER, 403);
+
+            $account = User::query()
+                ->where('username', Str::lower($data['username']))
+                ->lockForUpdate()
+                ->first();
+
+            if ($account === null || $account->is_site_admin) {
+                throw ValidationException::withMessages(['username' => '找不到可通过此页面调整角色的账号。']);
+            }
+
+            if ($data['operation'] === 'remove') {
+                if ($account->backend_role_id !== $record->id) {
+                    throw ValidationException::withMessages(['username' => '此账号没有当前角色。']);
+                }
+
+                $account->forceFill(['backend_role_id' => null])->save();
+
+                return;
+            }
+
+            if ($account->email_verified_at === null) {
+                throw ValidationException::withMessages(['username' => '请先完成账号邮箱验证。']);
+            }
+
+            $account->forceFill(['backend_role_id' => $record->id])->save();
+        }, attempts: 3);
+
+        return redirect()->route($this->viewData($request)['rolesRoute'].'edit', ['role' => $role], 303)
+            ->with('role_status', $data['operation'] === 'assign' ? '已分配账号角色。' : '已移除账号角色。');
+    }
+
+    public function confirmDeletion(Request $request, string $role): View
+    {
+        $record = BackendRole::query()->findOrFail($role);
+        abort_if($record->system_key !== null, 403);
+        $view = $this->viewData($request);
+
+        return view('common::backend.roles.delete', [
+            ...$view,
+            'role' => $record,
+            'deleteUrl' => URL::temporarySignedRoute(
+                $view['rolesRoute'].'destroy',
+                now()->addMinutes(10),
+                ['role' => $role, 'confirmed_by' => $request->user()?->getAuthIdentifier(), 'confirmed_profile' => config('heji.profile')],
+                absolute: false,
+            ),
+        ]);
+    }
+
+    public function destroy(Request $request, string $role): RedirectResponse
+    {
+        abort_unless($request->query('confirmed_by') === (string) $request->user()?->getAuthIdentifier()
+            && $request->query('confirmed_profile') === config('heji.profile'), 403);
+
+        $record = BackendRole::query()->findOrFail($role);
+        abort_if($record->system_key !== null, 403);
+        $record->delete();
+
+        return redirect()->route($this->viewData($request)['rolesRoute'].'index', status: 303)
+            ->with('role_status', '已删除角色。');
+    }
+
+    /** @return array{siteName: string, homeRoute: string, rolesRoute: string} */
+    private function viewData(Request $request): array
+    {
+        $module = Str::before((string) $request->route()?->getName(), '.');
+        $site = match ($module) {
+            'shop' => '店铺后台',
+            'stock' => '库存后台',
+            'recipe' => '食谱后台',
+            default => throw new LogicException('Role route is missing its backend module.'),
+        };
+
+        return ['siteName' => $site, 'homeRoute' => $module.'.backend.home', 'rolesRoute' => $module.'.backend.roles.'];
+    }
+}

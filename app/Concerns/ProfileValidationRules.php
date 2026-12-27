@@ -30,14 +30,17 @@ trait ProfileValidationRules
     protected function usernameRules(?int $userId = null): array
     {
         return [
-            'required',
-            'string',
-            'max:64',
-            'regex:/^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/',
+            ...$this->usernameFormatRules(),
             $userId === null
                 ? Rule::unique(User::class, 'username')
                 : Rule::unique(User::class, 'username')->ignore($userId),
         ];
+    }
+
+    /** @return list<string> */
+    protected function usernameFormatRules(): array
+    {
+        return ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/'];
     }
 
     /**

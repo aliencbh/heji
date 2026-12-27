@@ -11,13 +11,18 @@
     @php($labels = \App\common\Services\BackendCategoryTable::COLUMNS)
     @php($columns = $table->columns())
     @php($hiddenColumns = array_diff($state['order'], $columns))
+    @php($canEdit = \Illuminate\Support\Facades\Gate::allows($categoryRoute.'edit'))
+    @php($canDelete = \Illuminate\Support\Facades\Gate::allows($categoryRoute.'delete'))
+    @php($showActions = $canEdit || $canDelete)
 
     <div class="flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-semibold tracking-tight">分类管理</h1>
-        <a href="{{ route($categoryRoute.'create', absolute: false) }}"
-           class="inline-flex min-h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">
-            新增分类
-        </a>
+        @can($categoryRoute.'create')
+            <a href="{{ route($categoryRoute.'create', absolute: false) }}"
+               class="inline-flex min-h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">
+                新增分类
+            </a>
+        @endcan
     </div>
 
     @if (session('category_status'))
@@ -53,8 +58,10 @@
                 <button type="submit" name="operation" value="hide" class="min-h-10 rounded-md border border-input bg-card px-3 hover:bg-accent">隐藏勾选行</button>
                 <button type="submit" name="operation" value="hidden" class="min-h-10 rounded-md border border-input bg-card px-3 hover:bg-accent">查看隐藏行</button>
             @endif
-            <button type="submit" name="operation" value="selection" formaction="{{ route($categoryRoute.'download', absolute: false) }}"
-                    class="min-h-10 rounded-md border border-input bg-card px-3 font-medium hover:bg-accent">下载 CSV</button>
+            @can($categoryRoute.'download')
+                <button type="submit" name="operation" value="selection" formaction="{{ route($categoryRoute.'download', absolute: false) }}"
+                        class="min-h-10 rounded-md border border-input bg-card px-3 font-medium hover:bg-accent">下载 CSV</button>
+            @endcan
         </div>
 
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -122,7 +129,9 @@
                                         class="ml-1 h-9 min-w-9 cursor-grab touch-none rounded-md border border-input bg-card active:cursor-grabbing">↔</button>
                             </th>
                         @endforeach
-                        <th scope="col" rowspan="2" class="min-w-24 p-3">操作</th>
+                        @if ($showActions)
+                            <th scope="col" rowspan="2" class="min-w-24 p-3">操作</th>
+                        @endif
                     </tr>
                     <tr class="border-b border-border">
                         @foreach ($columns as $column)
@@ -146,16 +155,22 @@
                                     {{ $table::cell($category, $column) }}
                                 </td>
                             @endforeach
-                            <td class="p-3 whitespace-nowrap">
-                                <a href="{{ route($categoryRoute.'edit', ['category' => $category->id], absolute: false) }}"
-                                   aria-label="编辑分类 {{ $category->name }}" class="mr-3 font-medium underline underline-offset-4">编辑</a>
-                                <a href="{{ route($categoryRoute.'confirm-deletion', ['category' => $category->id], absolute: false) }}"
-                                   aria-label="删除分类 {{ $category->name }}" class="font-medium text-destructive underline underline-offset-4">删除</a>
-                            </td>
+                            @if ($showActions)
+                                <td class="p-3 whitespace-nowrap">
+                                    @if ($canEdit)
+                                        <a href="{{ route($categoryRoute.'edit', ['category' => $category->id], absolute: false) }}"
+                                           aria-label="编辑分类 {{ $category->name }}" class="mr-3 font-medium underline underline-offset-4">编辑</a>
+                                    @endif
+                                    @if ($canDelete)
+                                        <a href="{{ route($categoryRoute.'confirm-deletion', ['category' => $category->id], absolute: false) }}"
+                                           aria-label="删除分类 {{ $category->name }}" class="font-medium text-destructive underline underline-offset-4">删除</a>
+                                    @endif
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ count($columns) + 2 }}" class="p-5 text-center text-muted-foreground">没有符合条件的分类。</td>
+                            <td colspan="{{ count($columns) + ($showActions ? 2 : 1) }}" class="p-5 text-center text-muted-foreground">没有符合条件的分类。</td>
                         </tr>
                     @endforelse
                 </tbody>

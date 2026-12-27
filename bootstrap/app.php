@@ -2,6 +2,7 @@
 
 use App\common\Console\Commands\ClearSiteAccountsCommand;
 use App\common\Console\Commands\CreateSiteAdminCommand;
+use App\common\Console\Commands\GrantSiteDeveloperCommand;
 use App\common\Foundation\SiteApplication;
 use App\common\Http\Middleware\EnsureTrustedSiteHost;
 use App\Http\Middleware\HandleAppearance;
@@ -10,9 +11,9 @@ use App\Http\Middleware\SecureResponseHeaders;
 use App\recipe\Http\Middleware\EnsureRecipeProfile;
 use App\shop\Http\Middleware\EnsureShopProfile;
 use App\stock\Http\Middleware\EnsureStockProfile;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -23,7 +24,7 @@ return SiteApplication::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withCommands([CreateSiteAdminCommand::class, ClearSiteAccountsCommand::class])
+    ->withCommands([CreateSiteAdminCommand::class, ClearSiteAccountsCommand::class, GrantSiteDeveloperCommand::class])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(EnsureTrustedSiteHost::class);
         $middleware->append(SecureResponseHeaders::class);
