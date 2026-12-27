@@ -264,6 +264,6 @@
         </div>
 
         @stack('scripts')
-        <script src="{{ asset('common/js/backend-layout-v3.js') }}" defer></script>
+        <script src="{{ asset('common/js/backend-layout-v4.js') }}" defer></script>
     </body>
 </html>
