@@ -8,16 +8,35 @@ const source = readFileSync(
     'utf8',
 );
 
+class ClassList {
+    constructor() {
+        this.values = new Set();
+    }
+
+    toggle(name, force) {
+        const shouldAdd = force ?? !this.values.has(name);
+        if (shouldAdd) {
+            this.values.add(name);
+        } else {
+            this.values.delete(name);
+        }
+        return shouldAdd;
+    }
+}
+
 class Element extends EventTarget {
     constructor(attributes = {}) {
         super();
         this.dataset = {};
         this.attributes = new Map(Object.entries(attributes));
+        this.children = [];
+        this.classList = new ClassList();
         this.hidden = false;
-    }
-
-    addEventListener(type, listener) {
-        super.addEventListener(type, listener);
+        this.style = {
+            values: new Map(),
+            setProperty: (name, value) => this.style.values.set(name, value),
+        };
+        this.textContent = '';
     }
 
     setAttribute(name, value) {
@@ -26,6 +45,18 @@ class Element extends EventTarget {
 
     getAttribute(name) {
         return this.attributes.get(name) ?? null;
+    }
+
+    append(child) {
+        this.children.push(child);
+    }
+
+    querySelectorAll(selector) {
+        if (selector === '[data-theme-color]') {
+            return this.children.filter((child) => child.dataset.themeColor);
+        }
+
+        return [];
     }
 }
 
@@ -62,38 +93,72 @@ function createWindow(matches = false) {
     };
 }
 
-function render({ mobile = false, storedTheme = null } = {}) {
+function render({ mobile = false, storedColor = null } = {}) {
     const shell = new Element();
     const sidebarToggle = new Element();
     const sidebarOpen = new Element();
-    const layoutAction = new Element({ 'aria-pressed': 'false' });
+    const themeAction = new Element({ 'aria-expanded': 'false' });
+    const translationAction = new Element({ 'aria-pressed': 'false' });
+    const themePalette = new Element();
+    const themeColorGrid = new Element();
+    const themePaletteClose = new Element();
     const scrim = new Element();
     const groupToggle = new Element({ 'aria-expanded': 'true' });
-    groupToggle.dataset.sidebarGroupTarget = 'group-content';
     const groupContent = new Element();
+    const i18nLabel = new Element({
+        'data-i18n-zh': '切换布局',
+        'data-i18n-en': 'Toggle layout',
+    });
+    i18nLabel.textContent = '切换布局';
+    groupToggle.dataset.sidebarGroupTarget = 'group-content';
+    themePalette.hidden = true;
     const context = createWindow(mobile);
-    if (storedTheme) {
-        context.storage.set('heji.backend.theme', storedTheme);
+    if (storedColor) {
+        context.storage.set('heji.backend.color', storedColor);
     }
 
     const elements = new Map([
         ['backend-shell', shell],
         ['backend-sidebar-toggle', sidebarToggle],
         ['backend-sidebar-open', sidebarOpen],
-        ['backend-layout-action', layoutAction],
+        ['backend-layout-action', themeAction],
+        ['backend-translation-action', translationAction],
+        ['backend-theme-palette', themePalette],
+        ['backend-theme-colors', themeColorGrid],
+        ['backend-theme-palette-close', themePaletteClose],
         ['backend-sidebar-scrim', scrim],
         ['group-content', groupContent],
     ]);
     const documentListeners = new Map();
     const document = {
-        body: { dataset: {}, classList: { toggle() {} } },
+        body: {
+            dataset: {},
+            classList: new ClassList(),
+            style: {
+                values: new Map(),
+                setProperty(name, value) {
+                    this.values.set(name, value);
+                },
+            },
+        },
+        documentElement: { lang: 'zh-CN' },
+        createElement() {
+            return new Element();
+        },
         getElementById(id) {
             return elements.get(id) ?? null;
         },
         querySelectorAll(selector) {
-            return selector === '[data-sidebar-group-target]'
-                ? [groupToggle]
-                : [];
+            if (selector === '[data-sidebar-group-target]') {
+                return [groupToggle];
+            }
+            if (selector === '[data-i18n-zh][data-i18n-en]') {
+                return [i18nLabel];
+            }
+            if (selector === '[data-theme-color]') {
+                return themeColorGrid.querySelectorAll(selector);
+            }
+            return [];
         },
         addEventListener(type, listener) {
             documentListeners.set(type, listener);
@@ -110,38 +175,55 @@ function render({ mobile = false, storedTheme = null } = {}) {
         shell,
         sidebarToggle,
         sidebarOpen,
-        layoutAction,
+        themeAction,
+        translationAction,
+        themePalette,
+        themeColorGrid,
+        themePaletteClose,
         scrim,
         groupToggle,
         groupContent,
+        i18nLabel,
         document,
     };
 }
 
-test('switches the full page between black and blue themes and persists the choice', () => {
+test('renders 100 color choices and applies the selected color to the full page', () => {
     const view = render();
 
-    assert.equal(view.shell.dataset.theme, 'black');
-    assert.equal(view.document.body.dataset.theme, 'black');
-    assert.equal(view.context.storage.get('heji.backend.theme'), 'black');
-    view.layoutAction.dispatchEvent(new Event('click'));
-    assert.equal(view.shell.dataset.theme, 'blue');
-    assert.equal(view.document.body.dataset.theme, 'blue');
-    assert.equal(view.context.storage.get('heji.backend.theme'), 'blue');
-    assert.equal(view.layoutAction.getAttribute('aria-pressed'), 'true');
-    assert.equal(
-        view.layoutAction.getAttribute('aria-label'),
-        '切换为黑色主题',
-    );
+    assert.equal(view.themeColorGrid.children.length, 100);
+    view.themeAction.dispatchEvent(new Event('click'));
+    assert.equal(view.themePalette.hidden, false);
+    assert.equal(view.themeAction.getAttribute('aria-expanded'), 'true');
 
-    view.layoutAction.dispatchEvent(new Event('click'));
-    assert.equal(view.shell.dataset.theme, 'black');
-    assert.equal(view.layoutAction.getAttribute('aria-pressed'), 'false');
-    assert.equal(view.context.storage.get('heji.backend.theme'), 'black');
+    view.themeColorGrid.children[0].dispatchEvent(new Event('click'));
+    assert.equal(view.document.body.dataset.theme, 'palette');
+    assert.equal(view.shell.dataset.theme, 'palette');
     assert.equal(
-        view.layoutAction.getAttribute('aria-label'),
-        '切换为蓝色主题',
+        view.document.body.style.values.get('--theme-color'),
+        '#DC143C',
     );
+    assert.equal(view.themePalette.hidden, true);
+    assert.equal(
+        view.themeColorGrid.children[0].getAttribute('aria-pressed'),
+        'true',
+    );
+    assert.equal(view.context.storage.get('heji.backend.color'), '#DC143C');
+});
+
+test('switches the shared navigation language between Chinese and English', () => {
+    const view = render();
+
+    view.translationAction.dispatchEvent(new Event('click'));
+    assert.equal(view.document.documentElement.lang, 'en');
+    assert.equal(view.i18nLabel.textContent, 'Toggle layout');
+    assert.equal(view.translationAction.getAttribute('aria-pressed'), 'true');
+    assert.equal(view.context.storage.get('heji.backend.locale'), 'en');
+
+    view.translationAction.dispatchEvent(new Event('click'));
+    assert.equal(view.document.documentElement.lang, 'zh-CN');
+    assert.equal(view.i18nLabel.textContent, '切换布局');
+    assert.equal(view.translationAction.getAttribute('aria-pressed'), 'false');
 });
 
 test('collapses and expands the desktop sidebar and persists the state', () => {
@@ -156,11 +238,14 @@ test('collapses and expands the desktop sidebar and persists the state', () => {
     assert.equal(view.context.storage.get('heji.backend.sidebar'), 'expanded');
 });
 
-test('restores a stored blue theme and keeps mobile navigation open and closable', () => {
-    const view = render({ mobile: true, storedTheme: 'blue' });
+test('restores a stored color and keeps mobile navigation open and closable', () => {
+    const view = render({ mobile: true, storedColor: '#2196F3' });
 
-    assert.equal(view.shell.dataset.theme, 'blue');
-    assert.equal(view.layoutAction.getAttribute('aria-pressed'), 'true');
+    assert.equal(view.shell.dataset.theme, 'palette');
+    assert.equal(
+        view.document.body.style.values.get('--theme-color'),
+        '#2196F3',
+    );
     view.sidebarOpen.dispatchEvent(new Event('click'));
     assert.equal(view.shell.dataset.mobileOpen, 'true');
     const escapeEvent = new Event('keydown');
@@ -175,7 +260,7 @@ test('restores a stored blue theme and keeps mobile navigation open and closable
     assert.equal(view.shell.dataset.sidebarCollapsed, 'false');
 });
 
-test('toggles navigation groups without changing the active layout', () => {
+test('toggles navigation groups without changing the selected color', () => {
     const view = render();
 
     view.groupToggle.dispatchEvent(new Event('click'));

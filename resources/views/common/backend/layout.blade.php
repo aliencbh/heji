@@ -26,7 +26,7 @@
         @vite('resources/css/app.css')
     </head>
     <body class="backend-page min-h-screen bg-background font-sans text-foreground antialiased" data-theme="black">
-        <a href="#backend-content" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-md focus:bg-card focus:px-4 focus:py-2">
+        <a href="#backend-content" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-md focus:bg-card focus:px-4 focus:py-2" data-i18n-zh="跳至主要内容" data-i18n-en="Skip to main content">
             跳至主要内容
         </a>
 
@@ -49,14 +49,21 @@
                 </div>
 
                 <div class="backend-sidebar-actions" aria-label="导航工具">
-                    <button id="backend-layout-action" type="button" class="backend-sidebar-action" aria-label="切换为蓝色主题" title="切换为蓝色主题" aria-pressed="false">
+                    <button id="backend-layout-action" type="button" class="backend-sidebar-action" aria-label="选择颜色" title="选择颜色" aria-expanded="false" aria-controls="backend-theme-palette" aria-haspopup="dialog">
                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9c0-1.1-.9-2-2-2h-1.5a2.5 2.5 0 0 1-2.5-2.5V6a3 3 0 0 0-3-3z"></path><circle cx="7.5" cy="11" r="1"></circle><circle cx="9.5" cy="7.5" r="1"></circle><circle cx="14" cy="7" r="1"></circle></svg>
                         <span class="backend-sidebar-label" data-i18n-zh="切换布局" data-i18n-en="Toggle layout">切换布局</span>
                     </button>
-                    <button id="backend-translation-action" type="button" class="backend-sidebar-action" aria-label="翻译" title="翻译" aria-pressed="false">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v12H8l-4 3z"></path><path d="M8 9h8M8 13h5"></path></svg>
-                        <span class="backend-sidebar-label" data-i18n-zh="翻译" data-i18n-en="中文">翻译</span>
+                    <button id="backend-translation-action" type="button" class="backend-sidebar-action" aria-label="切换英文" title="切换英文" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.3 2.5 3.5 5.5 3.5 9S14.3 18.5 12 21M12 3C9.7 5.5 8.5 8.5 8.5 12s1.2 6.5 3.5 9"></path></svg>
+                        <span class="backend-sidebar-label" data-i18n-zh="翻译" data-i18n-en="Language">翻译</span>
                     </button>
+                    <div id="backend-theme-palette" class="backend-theme-palette" role="dialog" aria-labelledby="backend-theme-palette-title" hidden>
+                        <div class="backend-theme-palette-header">
+                            <strong id="backend-theme-palette-title" data-i18n-zh="选择颜色" data-i18n-en="Choose a color">选择颜色</strong>
+                            <button id="backend-theme-palette-close" type="button" class="backend-theme-palette-close" aria-label="关闭颜色选择" title="关闭颜色选择">×</button>
+                        </div>
+                        <div id="backend-theme-colors" class="backend-theme-colors"></div>
+                    </div>
                 </div>
 
                 <div class="backend-sidebar-scroll">
@@ -85,7 +92,7 @@
                                        class="backend-nav-link {{ $inCategories ? 'is-active' : '' }}"
                                        title="分类管理">
                                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
-                                        <span class="backend-sidebar-label">分类管理</span>
+                                        <span class="backend-sidebar-label" data-i18n-zh="分类管理" data-i18n-en="Categories">分类管理</span>
                                     </a>
                                 </li>
                             @endcan
@@ -170,7 +177,7 @@
                             @csrf
                             <button type="submit" class="backend-account-logout" title="退出登录">
                                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5"></path><path d="M14 8l4 4-4 4M18 12H9"></path></svg>
-                                <span class="backend-sidebar-label">退出登录</span>
+                                <span class="backend-sidebar-label" data-i18n-zh="退出登录" data-i18n-en="Log out">退出登录</span>
                             </button>
                         </form>
                     </div>
@@ -197,43 +204,43 @@
                         @if ($inCategories && !request()->routeIs($categoryIndex))
                             <li class="flex items-center gap-3">
                                 <span aria-hidden="true" class="text-muted-foreground">/</span>
-                                <a href="{{ route($categoryIndex, absolute: false) }}" class="text-muted-foreground hover:underline">分类管理</a>
+                                <a href="{{ route($categoryIndex, absolute: false) }}" class="text-muted-foreground hover:underline" data-i18n-zh="分类管理" data-i18n-en="Categories">分类管理</a>
                             </li>
                         @endif
                         @if ($inRoles && !request()->routeIs($roleIndex))
                             <li class="flex items-center gap-3">
                                 <span aria-hidden="true" class="text-muted-foreground">/</span>
-                                <a href="{{ route($roleIndex, absolute: false) }}" class="text-muted-foreground hover:underline">角色与页面权限</a>
+                                <a href="{{ route($roleIndex, absolute: false) }}" class="text-muted-foreground hover:underline" data-i18n-zh="角色与页面权限" data-i18n-en="Roles and permissions">角色与页面权限</a>
                             </li>
                         @endif
                         @if ($inAudit && !request()->routeIs($auditIndex))
                             <li class="flex items-center gap-3">
                                 <span aria-hidden="true" class="text-muted-foreground">/</span>
-                                <a href="{{ route($auditIndex, absolute: false) }}" class="text-muted-foreground hover:underline">数据库日志</a>
+                                <a href="{{ route($auditIndex, absolute: false) }}" class="text-muted-foreground hover:underline" data-i18n-zh="数据库日志" data-i18n-en="Database logs">数据库日志</a>
                             </li>
                         @endif
                         @if ($inErrors && !request()->routeIs($errorIndex))
                             <li class="flex items-center gap-3">
                                 <span aria-hidden="true" class="text-muted-foreground">/</span>
-                                <a href="{{ route($errorIndex, absolute: false) }}" class="text-muted-foreground hover:underline">错误日志</a>
+                                <a href="{{ route($errorIndex, absolute: false) }}" class="text-muted-foreground hover:underline" data-i18n-zh="错误日志" data-i18n-en="Error logs">错误日志</a>
                             </li>
                         @endif
                         @if ($inTests && !request()->routeIs($testIndex))
                             <li class="flex items-center gap-3">
                                 <span aria-hidden="true" class="text-muted-foreground">/</span>
-                                <a href="{{ route($testIndex, absolute: false) }}" class="text-muted-foreground hover:underline">测试日志</a>
+                                <a href="{{ route($testIndex, absolute: false) }}" class="text-muted-foreground hover:underline" data-i18n-zh="测试日志" data-i18n-en="Test logs">测试日志</a>
                             </li>
                         @endif
                         @if ($inBackups && !request()->routeIs($backupIndex))
                             <li class="flex items-center gap-3">
                                 <span aria-hidden="true" class="text-muted-foreground">/</span>
-                                <a href="{{ route($backupIndex, absolute: false) }}" class="text-muted-foreground hover:underline">数据库备份</a>
+                                <a href="{{ route($backupIndex, absolute: false) }}" class="text-muted-foreground hover:underline" data-i18n-zh="数据库备份" data-i18n-en="Database backups">数据库备份</a>
                             </li>
                         @endif
                         @if ($inStatus && !request()->routeIs($statusIndex))
                             <li class="flex items-center gap-3">
                                 <span aria-hidden="true" class="text-muted-foreground">/</span>
-                                <a href="{{ route($statusIndex, absolute: false) }}" class="text-muted-foreground hover:underline">服务器状态</a>
+                                <a href="{{ route($statusIndex, absolute: false) }}" class="text-muted-foreground hover:underline" data-i18n-zh="服务器状态" data-i18n-en="Server status">服务器状态</a>
                             </li>
                         @endif
                         <li class="flex items-center gap-3 font-medium">
