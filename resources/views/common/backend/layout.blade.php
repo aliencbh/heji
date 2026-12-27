@@ -31,7 +31,7 @@
             跳至主要内容
         </a>
 
-        <div id="backend-shell" class="backend-shell" data-theme="black" data-sidebar-collapsed="false" data-mobile-open="false">
+        <div id="backend-shell" class="backend-shell" data-theme="black" data-sidebar-collapsed="true" data-mobile-open="false">
             <div id="backend-sidebar-scrim" class="backend-sidebar-scrim" aria-hidden="true"></div>
 
             <aside id="backend-sidebar" class="backend-sidebar" aria-label="后台侧栏">
@@ -40,7 +40,7 @@
                         <span class="backend-brand-mark" aria-hidden="true">H</span>
                         <span class="backend-sidebar-label backend-brand-name">{{ $siteName }}</span>
                     </a>
-                    <button id="backend-sidebar-toggle" type="button" class="backend-sidebar-toggle" aria-controls="backend-sidebar" aria-expanded="true" aria-label="收缩导航栏" title="收缩导航栏">
+                    <button id="backend-sidebar-toggle" type="button" class="backend-sidebar-toggle" aria-controls="backend-sidebar" aria-expanded="false" aria-label="展开导航栏" title="展开导航栏">
                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                             <rect x="3" y="4" width="18" height="16" rx="2"></rect>
                             <path d="M9 4v16"></path>

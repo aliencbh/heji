@@ -171,20 +171,27 @@
         return;
     }
 
-    let collapsed = false;
+    let collapsed = true;
     let locale = 'zh-CN';
     let selectedColor = null;
 
     try {
-        collapsed =
-            window.localStorage.getItem('heji.backend.sidebar') === 'collapsed';
+        const storedSidebarState = window.localStorage.getItem(
+            'heji.backend.sidebar',
+        );
+        if (
+            storedSidebarState === 'collapsed' ||
+            storedSidebarState === 'expanded'
+        ) {
+            collapsed = storedSidebarState === 'collapsed';
+        }
         locale =
             window.localStorage.getItem('heji.backend.locale') === 'en'
                 ? 'en'
                 : 'zh-CN';
         selectedColor = window.localStorage.getItem('heji.backend.color');
     } catch (error) {
-        collapsed = false;
+        collapsed = true;
         locale = 'zh-CN';
         selectedColor = null;
     }
@@ -208,7 +215,7 @@
         );
     };
 
-    const setDesktopState = (isCollapsed) => {
+    const setDesktopState = (isCollapsed, persist = true) => {
         collapsed = isCollapsed;
         shell.dataset.sidebarCollapsed = String(isCollapsed);
         sidebarToggle.setAttribute('aria-expanded', String(!isCollapsed));
@@ -222,13 +229,15 @@
         sidebarToggle.setAttribute('aria-label', label);
         sidebarToggle.setAttribute('title', label);
 
-        try {
-            window.localStorage.setItem(
-                'heji.backend.sidebar',
-                isCollapsed ? 'collapsed' : 'expanded',
-            );
-        } catch (error) {
-            // Local storage can be unavailable in privacy-restricted browsers.
+        if (persist) {
+            try {
+                window.localStorage.setItem(
+                    'heji.backend.sidebar',
+                    isCollapsed ? 'collapsed' : 'expanded',
+                );
+            } catch (error) {
+                // Local storage can be unavailable in privacy-restricted browsers.
+            }
         }
     };
 
@@ -322,7 +331,7 @@
         if (mobileQuery.matches) {
             setMobileState(shell.dataset.mobileOpen === 'true');
         } else {
-            setDesktopState(collapsed);
+            setDesktopState(collapsed, false);
         }
 
         try {
@@ -402,7 +411,7 @@
                 setMobileState(false);
             } else {
                 setMobileState(false);
-                setDesktopState(collapsed);
+                setDesktopState(collapsed, false);
             }
         });
     } else {
@@ -423,6 +432,6 @@
         setMobileState(false);
     } else {
         setMobileState(false);
-        setDesktopState(collapsed);
+        setDesktopState(collapsed, false);
     }
 })();

@@ -93,7 +93,11 @@ function createWindow(matches = false) {
     };
 }
 
-function render({ mobile = false, storedColor = null } = {}) {
+function render({
+    mobile = false,
+    storedColor = null,
+    storedSidebar = null,
+} = {}) {
     const shell = new Element();
     const sidebarToggle = new Element();
     const sidebarOpen = new Element();
@@ -115,6 +119,9 @@ function render({ mobile = false, storedColor = null } = {}) {
     const context = createWindow(mobile);
     if (storedColor) {
         context.storage.set('heji.backend.color', storedColor);
+    }
+    if (storedSidebar) {
+        context.storage.set('heji.backend.sidebar', storedSidebar);
     }
 
     const elements = new Map([
@@ -229,11 +236,20 @@ test('switches the shared navigation language between Chinese and English', () =
 test('collapses and expands the desktop sidebar and persists the state', () => {
     const view = render();
 
+    assert.equal(view.shell.dataset.sidebarCollapsed, 'true');
+    assert.equal(view.context.storage.get('heji.backend.sidebar'), undefined);
+    view.sidebarToggle.dispatchEvent(new Event('click'));
+    assert.equal(view.shell.dataset.sidebarCollapsed, 'false');
+    assert.equal(view.context.storage.get('heji.backend.sidebar'), 'expanded');
+
     view.sidebarToggle.dispatchEvent(new Event('click'));
     assert.equal(view.shell.dataset.sidebarCollapsed, 'true');
     assert.equal(view.context.storage.get('heji.backend.sidebar'), 'collapsed');
+});
 
-    view.sidebarToggle.dispatchEvent(new Event('click'));
+test('restores the sidebar state after a saved user choice', () => {
+    const view = render({ storedSidebar: 'expanded' });
+
     assert.equal(view.shell.dataset.sidebarCollapsed, 'false');
     assert.equal(view.context.storage.get('heji.backend.sidebar'), 'expanded');
 });
@@ -257,7 +273,7 @@ test('restores a stored color and keeps mobile navigation open and closable', ()
     view.scrim.dispatchEvent(new Event('click'));
     assert.equal(view.shell.dataset.mobileOpen, 'false');
     view.context.mediaQuery.change(false);
-    assert.equal(view.shell.dataset.sidebarCollapsed, 'false');
+    assert.equal(view.shell.dataset.sidebarCollapsed, 'true');
 });
 
 test('toggles navigation groups without changing the selected color', () => {
