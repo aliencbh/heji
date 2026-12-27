@@ -20,6 +20,10 @@ final class SecureResponseHeaders
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
+        $response->headers->set(
+            'Permissions-Policy',
+            'camera=(), microphone=(), geolocation=()',
+        );
 
         if (app()->isProduction() && $request->isSecure()) {
             $response->headers->set(

@@ -5,7 +5,8 @@ it('adds baseline browser security headers to HTTP responses', function () {
         ->assertOk()
         ->assertHeader('X-Content-Type-Options', 'nosniff')
         ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
-        ->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+        ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+        ->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 });
 
 it('adds HSTS to secure production responses', function () {
