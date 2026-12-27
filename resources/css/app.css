@@ -210,6 +210,21 @@
     }
 
     .backend-page[data-theme='palette'] {
+        --backend-sidebar-deep: color-mix(
+            in srgb,
+            var(--theme-color) 62%,
+            #080d14
+        );
+        --backend-page-tint: color-mix(
+            in srgb,
+            var(--theme-color) 12%,
+            #f3f8fd
+        );
+        --backend-page-deep: color-mix(
+            in srgb,
+            var(--theme-color) 22%,
+            #dbe8f4
+        );
         --backend-sidebar-bg: color-mix(
             in srgb,
             var(--theme-color) 48%,
@@ -256,9 +271,9 @@
             var(--theme-color) 42%,
             #ffffff
         );
-        --background: color-mix(in srgb, var(--theme-color) 10%, #f3f8fd);
+        --background: var(--backend-page-tint);
         --foreground: #10263c;
-        --card: color-mix(in srgb, var(--theme-color) 4%, #ffffff);
+        --card: color-mix(in srgb, var(--theme-color) 5%, #ffffff);
         --card-foreground: #10263c;
         --popover: color-mix(in srgb, var(--theme-color) 4%, #ffffff);
         --popover-foreground: #10263c;
@@ -266,7 +281,7 @@
         --primary-foreground: #ffffff;
         --secondary: color-mix(in srgb, var(--theme-color) 14%, #e5f1fb);
         --secondary-foreground: #143a5b;
-        --muted: color-mix(in srgb, var(--theme-color) 12%, #e4eef7);
+        --muted: var(--backend-page-deep);
         --muted-foreground: #4d667d;
         --accent: color-mix(in srgb, var(--theme-color) 20%, #d7ebfb);
         --accent-foreground: #143a5b;
@@ -275,6 +290,27 @@
         --border: color-mix(in srgb, var(--theme-color) 22%, #c3d5e5);
         --input: color-mix(in srgb, var(--theme-color) 22%, #c3d5e5);
         --ring: color-mix(in srgb, var(--theme-color) 70%, #2d7db5);
+    }
+
+    .backend-page[data-theme='palette'] .backend-sidebar {
+        background: linear-gradient(
+            180deg,
+            var(--backend-sidebar-bg) 0%,
+            var(--backend-sidebar-deep) 100%
+        );
+        box-shadow: 0 0 1.5rem rgb(8 13 20 / 18%);
+    }
+
+    .backend-page[data-theme='palette'] .backend-main {
+        background: linear-gradient(
+            180deg,
+            var(--background) 0%,
+            var(--backend-page-deep) 100%
+        );
+    }
+
+    .backend-page[data-theme='palette'] .backend-main > nav {
+        box-shadow: 0 0.25rem 1rem rgb(16 38 60 / 8%);
     }
 
     .backend-sidebar-lock {
