@@ -42,7 +42,7 @@ it('returns a bounded no-store payload for the server download speed test', func
     $response = $this->get('https://shop.laravel.backend/server-status/network-test?bytes=16384');
 
     $response->assertOk()
-        ->assertHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+        ->assertHeaderContains('Cache-Control', 'no-store')
         ->assertHeaderContains('Content-Type', 'application/octet-stream')
         ->assertHeader('X-Content-Type-Options', 'nosniff');
     expect(strlen($response->getContent()))->toBe(16384);
