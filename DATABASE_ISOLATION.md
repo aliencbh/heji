@@ -13,13 +13,15 @@ Each selected site's config must use `DB_CONNECTION=pgsql`, a nonempty password,
 
 ## Deploy or upgrade a site database
 
-Provision the database and its restricted login role from the table above, with that site's own credentials and database connection ACL. Run this Laravel deployment command from the project root for each profile being deployed. This example targets Shop development.
+Provision the database and its restricted login role from the table above, with that site's own credentials and database connection ACL. Set `HEJI_SITE_PROFILE` in the installation process environment and supply the matching site environment file with its `APP_KEY`. The existing Composer setup entry point now deploys the database and applies its permissions automatically.
 
 ```sh
-HEJI_SITE_PROFILE=shop.dev php artisan heji:database:deploy
+composer setup
 ```
 
-Enter the PostgreSQL administrator password at the prompt. The default administrator role is `postgres`. Set `--administrator` for a different PostgreSQL superuser. For automated deployments, inject `HEJI_DATABASE_DEPLOY_PASSWORD` into this command's process from the deployment secret store and add `--no-interaction`. Give the web and worker processes only the corresponding site login credentials.
+For unattended installations, inject `HEJI_DATABASE_DEPLOY_PASSWORD` from the deployment secret store into the setup process. The administrator defaults to `postgres`. Set `HEJI_DATABASE_DEPLOY_ADMINISTRATOR` to select another PostgreSQL superuser. Interactive setup prompts for the password when the secret is absent. Give the web and worker processes only the corresponding site login credentials. For an unselected development installation, setup generates `APP_KEY` when it is empty.
+
+For database-only maintenance, use the `heji:database:deploy` Artisan command with the site profile selected.
 
 The command runs Laravel's shared and selected module migrations, grants the site's runtime role access to the listed application tables and their sequences, and configures the dedicated audit writer. Existing application-owned project objects are transferred to the administrator. Grants and migrations commit together, and rerunning the command reconciles access on an existing database. Register new runtime tables in `database/common/postgresql/grant_site_runtime.sql` when adding site migrations.
 

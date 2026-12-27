@@ -45,9 +45,8 @@
     "scripts": {
         "setup": [
             "composer install",
-            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
-            "@php artisan key:generate",
-            "@php artisan migrate --force",
+            "@php -r \"if (getenv('HEJI_SITE_PROFILE', true) === false && !file_exists('.env') && !copy('.env.example', '.env')) { exit(1); }\"",
+            "@php artisan heji:setup",
             "npm install",
             "npm run build"
         ],

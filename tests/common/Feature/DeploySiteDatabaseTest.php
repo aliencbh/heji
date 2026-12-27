@@ -60,7 +60,7 @@ it('deploys fresh migrations and repairs runtime access on a subsequent deployme
     // An unrelated role with the expected writer name must roll back the fresh migrations too.
     $fixture->statement('CREATE ROLE heji_stock_dev_audit_writer NOLOGIN NOINHERIT');
     try {
-        $this->artisan('heji:database:deploy')
+        $this->artisan('heji:setup')
             ->expectsQuestion('PostgreSQL administrator password', $adminPassword)
             ->expectsOutput('The audit writer role is already in use or has unsafe privileges.')
             ->assertFailed();
@@ -73,7 +73,7 @@ it('deploys fresh migrations and repairs runtime access on a subsequent deployme
     $previousSecret = getenv('HEJI_DATABASE_DEPLOY_PASSWORD', true);
     putenv('HEJI_DATABASE_DEPLOY_PASSWORD='.$adminPassword);
     try {
-        $this->artisan('heji:database:deploy', ['--no-interaction' => true])
+        $this->artisan('heji:setup')
             ->expectsOutput('Database migrations and permissions applied for heji_stock_dev.')
             ->assertSuccessful();
     } finally {

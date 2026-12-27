@@ -7,6 +7,7 @@ use App\common\Console\Commands\DeploySiteDatabaseCommand;
 use App\common\Console\Commands\GrantSiteDeveloperCommand;
 use App\common\Console\Commands\ImportTestLogsCommand;
 use App\common\Console\Commands\SecureDatabaseAuditCommand;
+use App\common\Console\Commands\SetupApplicationCommand;
 use App\common\Foundation\SiteApplication;
 use App\common\Http\Middleware\EnsureTrustedSiteHost;
 use App\common\Http\Middleware\IdentifyDatabaseAuditActor;
@@ -41,6 +42,7 @@ return SiteApplication::configure(basePath: dirname(__DIR__))
         DatabaseBackupCommand::class,
         DeploySiteDatabaseCommand::class,
         SecureDatabaseAuditCommand::class,
+        SetupApplicationCommand::class,
     ])
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('heji:database-backup')->everyMinute()->withoutOverlapping(65)->onOneServer();
