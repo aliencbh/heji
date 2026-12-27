@@ -3,7 +3,6 @@
 use App\common\Foundation\SiteProfile;
 use App\common\Models\BackendCategory;
 use App\common\Models\BackendRole;
-use App\common\Services\CreateSiteAdministrator;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -24,12 +23,9 @@ beforeEach(function () {
     $this->administrator->forceFill(['is_site_admin' => true])->save();
 });
 
-function backendRoleDeveloper(BackendRole $role): User
+function backendRoleDeveloper(): User
 {
-    $user = User::factory()->create();
-    $user->forceFill(['is_site_admin' => true, 'backend_role_id' => $role->id])->save();
-
-    return $user;
+    return User::factory()->create(['id' => User::DEVELOPER_ID]);
 }
 
 it('lists the ten roles only for a verified developer on the matching backend', function (SiteProfile $profile, string $module, string $other, ?string $frontend) {
@@ -44,7 +40,7 @@ it('lists the ten roles only for a verified developer on the matching backend', 
     $this->delete($url.'/'.$this->adminRole->id)->assertForbidden();
     $this->get('https://'.$module.'.laravel.backend/')->assertOk()->assertDontSee('角色与页面权限');
 
-    $developer = backendRoleDeveloper($this->developerRole);
+    $developer = backendRoleDeveloper();
     $this->actingAs($developer)->get($url)->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
         ->assertSee('角色与页面权限')->assertSee('aria-current="page"', false)
         ->assertSeeInOrder(['开发员', '管理员', '经理', '推广', '人事', '财务', '仓库', '物流', '清洁', '保安']);
@@ -62,7 +58,7 @@ it('lists the ten roles only for a verified developer on the matching backend', 
 ]);
 
 it('creates roles and saves a controller-grouped permission list while validating input', function () {
-    $this->actingAs(backendRoleDeveloper($this->developerRole));
+    $this->actingAs(backendRoleDeveloper());
     $this->from($this->rolesUrl)->post($this->rolesUrl, ['name' => '管理员'])
         ->assertRedirect($this->rolesUrl)->assertSessionHasErrors('name');
 
@@ -94,7 +90,7 @@ it('creates roles and saves a controller-grouped permission list while validatin
 });
 
 it('enforces each page permission on its link and every corresponding endpoint', function () {
-    $this->actingAs(backendRoleDeveloper($this->developerRole));
+    $this->actingAs(backendRoleDeveloper());
     $role = BackendRole::query()->where('name', '经理')->sole();
     $roleUrl = $this->rolesUrl.'/'.$role->id;
     $role->update(['pages' => ['categories.index']]);
@@ -136,7 +132,7 @@ it('enforces each page permission on its link and every corresponding endpoint',
 });
 
 it('replaces and removes roles by login username and uses fresh database authorization', function () {
-    $developer = backendRoleDeveloper($this->developerRole);
+    $developer = backendRoleDeveloper();
     $this->actingAs($developer);
     $member = User::factory()->create(['username' => 'member.ops-01']);
     $unverified = User::factory()->unverified()->create();
@@ -171,12 +167,12 @@ it('replaces and removes roles by login username and uses fresh database authori
 
     $member->forceFill(['backend_role_id' => $this->developerRole->id, 'is_site_admin' => true]);
     expect(Gate::forUser($member)->allows('shop.developer'))->toBeFalse();
-    User::query()->whereKey($developer->id)->update(['is_site_admin' => false]);
+    User::query()->whereKey($developer->id)->update(['email_verified_at' => null]);
     expect(Gate::forUser($developer)->allows('shop.developer'))->toBeFalse();
 });
 
 it('protects system roles and requires a valid confirmation before deleting a role and revoking membership', function () {
-    $developer = backendRoleDeveloper($this->developerRole);
+    $developer = backendRoleDeveloper();
     $this->actingAs($developer);
     $devUrl = $this->rolesUrl.'/'.$this->developerRole->id;
     $adminUrl = $this->rolesUrl.'/'.$this->adminRole->id;
@@ -185,6 +181,8 @@ it('protects system roles and requires a valid confirmation before deleting a ro
     $this->post($devUrl.'/membership', ['username' => $this->administrator->username, 'operation' => 'assign'])->assertForbidden();
     $this->get($devUrl.'/delete')->assertForbidden();
     $this->get($adminUrl.'/delete')->assertForbidden();
+    $this->postJson($adminUrl.'/membership', ['username' => $developer->username, 'operation' => 'assign'])
+        ->assertUnprocessable()->assertJsonValidationErrors('username');
     $this->patch($adminUrl, ['pages' => ['home']])->assertStatus(303);
     expect(Gate::forUser($this->administrator)->allows('shop.backend.home'))->toBeTrue()
         ->and(Gate::forUser($this->administrator)->allows('shop.backend.categories.index'))->toBeFalse();
@@ -195,7 +193,7 @@ it('protects system roles and requires a valid confirmation before deleting a ro
     $base = 'https://shop.laravel.backend';
     $confirm = $this->get($url.'/delete')->assertOk()->assertSee('确认删除')->viewData('deleteUrl');
     $this->delete($url)->assertForbidden();
-    $this->actingAs(backendRoleDeveloper($this->developerRole))->delete($base.$confirm)->assertForbidden();
+    $this->actingAs($this->administrator)->delete($base.$confirm)->assertForbidden();
     $this->actingAs($developer);
     config(['heji.profile' => SiteProfile::Shop->value]);
     $this->delete($base.$confirm)->assertForbidden();
@@ -212,30 +210,6 @@ it('protects system roles and requires a valid confirmation before deleting a ro
     $this->assertModelMissing($role);
     expect($member->fresh()->backend_role_id)->toBeNull();
     $this->delete($base.$confirm)->assertNotFound();
-});
-
-it('grants and revokes developer through the interactive command for the selected site', function () {
-    $this->artisan('heji:developer:grant', ['user' => $this->administrator->id, '--no-interaction' => true])->assertFailed();
-    $this->artisan('heji:developer:grant', ['user' => 'invalid'])->assertFailed();
-    $this->artisan('heji:developer:grant', ['user' => $this->administrator->id])->assertFailed();
-
-    $this->mock(CreateSiteAdministrator::class)->shouldReceive('assertTarget')->andReturn(SiteProfile::ShopDev);
-    $prompt = 'Grant developer access to account #'.$this->administrator->id.' in shop.dev?';
-    $this->artisan('heji:developer:grant', ['user' => $this->administrator->id])->expectsConfirmation($prompt, 'no')->assertFailed();
-    expect($this->administrator->fresh()->backend_role_id)->toBeNull();
-
-    $other = User::factory()->unverified()->create(['is_site_admin' => true]);
-    $this->artisan('heji:developer:grant', ['user' => $other->id])
-        ->expectsConfirmation('Grant developer access to account #'.$other->id.' in shop.dev?', 'yes')->assertFailed();
-    $this->artisan('heji:developer:grant', ['user' => $this->administrator->id])
-        ->expectsConfirmation($prompt, 'yes')->expectsOutput('Developer access granted.')->assertSuccessful();
-    expect($this->administrator->fresh()->backend_role_id)->toBe($this->developerRole->id);
-    $this->actingAs($this->administrator)->get($this->rolesUrl)->assertOk();
-    $this->artisan('heji:developer:grant', ['user' => $this->administrator->id, '--revoke' => true])
-        ->expectsConfirmation('Revoke developer access from account #'.$this->administrator->id.' in shop.dev?', 'yes')
-        ->expectsOutput('Developer access revoked.')->assertSuccessful();
-    $this->get($this->rolesUrl)->assertForbidden();
-    $this->get('https://shop.laravel.backend/')->assertOk();
 });
 
 it('reapplies the role migration and preserves existing users and administrator access', function () {

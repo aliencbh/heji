@@ -11,7 +11,7 @@
     @include('common::backend.roles.feedback')
 
     @if ($role->system_key === \App\common\Models\BackendRole::DEVELOPER)
-        <p class="mt-5 rounded-xl border border-border bg-card p-5 text-sm">开发员可访问本站全部后台页面，包括开发员专用页面。此身份通过服务器命令授权。</p>
+        <p class="mt-5 rounded-xl border border-border bg-card p-5 text-sm">本站账号 ID 为 1 且已验证邮箱时拥有开发员权限，可访问全部后台页面。</p>
     @else
         @php($selected = $errors->has('pages') || $errors->has('pages.*') ? (array) old('pages', []) : $role->pages)
 

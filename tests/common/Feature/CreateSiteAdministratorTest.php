@@ -22,7 +22,8 @@ it('creates a new administrator with a hashed password but no verified email', f
     $password = 'Fixture-Strong-1234!';
     $user = app(CreateSiteAdministrator::class)->create('Admin_User', 'ADMIN@example.test', $password, $password)->refresh();
 
-    expect($user->username)->toBe('admin_user')
+    expect($user->id)->toBe(User::DEVELOPER_ID)
+        ->and($user->username)->toBe('admin_user')
         ->and($user->email)->toBe('admin@example.test')
         ->and($user->is_site_admin)->toBeTrue()
         ->and($user->email_verified_at)->toBeNull()
@@ -33,6 +34,16 @@ it('creates a new administrator with a hashed password but no verified email', f
     expect(Gate::forUser($user)->allows('shop.admin'))->toBeFalse();
     $user->markEmailAsVerified();
     expect(Gate::forUser($user)->allows('shop.admin'))->toBeTrue();
+});
+
+it('keeps the reserved developer account when another administrator is created', function () {
+    $developer = User::factory()->create(['id' => User::DEVELOPER_ID]);
+    $password = 'Fixture-Strong-1234!';
+    $administrator = app(CreateSiteAdministrator::class)->create('office_admin', 'office@example.test', $password, $password);
+
+    expect($administrator->id)->toBeGreaterThan(User::DEVELOPER_ID)
+        ->and($administrator->is_site_admin)->toBeTrue()
+        ->and($developer->fresh()->email)->toBe($developer->email);
 });
 
 it('rejects invalid or weak administrator credentials without writing users', function (string $username, string $email, string $password, string $confirmation) {

@@ -4,7 +4,6 @@ use App\common\Foundation\SiteProfile;
 use App\common\Logging\ContainerErrorFormatter;
 use App\common\Logging\ErrorMessage;
 use App\common\Models\BackendErrorLog;
-use App\common\Models\BackendRole;
 use App\common\Models\DatabaseAuditEntry;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -26,9 +25,7 @@ beforeEach(function () {
 
 function errorLogDeveloper(): User
 {
-    $role = BackendRole::query()->where('system_key', BackendRole::DEVELOPER)->sole();
-
-    return User::factory()->create(['is_site_admin' => true, 'backend_role_id' => $role->id]);
+    return User::factory()->create(['id' => User::DEVELOPER_ID]);
 }
 
 function errorLogEvent(string $line, string $stream = 'stderr'): array
@@ -195,7 +192,7 @@ it('lets developers create, read and delete records while both manual and collec
 
     $confirm = 'https://shop.laravel.backend'.$this->get($url.'/'.$collected->id.'/delete')->assertOk()->viewData('deleteUrl');
     $this->delete($url.'/'.$collected->id)->assertForbidden();
-    $this->actingAs(errorLogDeveloper())->delete($confirm)->assertForbidden();
+    $this->actingAs(User::factory()->create())->delete($confirm)->assertForbidden();
     $this->actingAs($developer);
     $this->travel(11)->minutes();
     $this->delete($confirm)->assertForbidden();

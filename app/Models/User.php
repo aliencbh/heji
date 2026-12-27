@@ -39,6 +39,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
+    public const DEVELOPER_ID = 1;
+
     /**
      * Get the attributes that should be cast.
      *

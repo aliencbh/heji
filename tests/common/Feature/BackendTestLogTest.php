@@ -1,7 +1,6 @@
 <?php
 
 use App\common\Foundation\SiteProfile;
-use App\common\Models\BackendRole;
 use App\common\Models\BackendTestLog;
 use App\common\Models\DatabaseAuditEntry;
 use App\common\Services\CreateSiteAdministrator;
@@ -19,9 +18,7 @@ beforeEach(function () {
 
 function testLogDeveloper(): User
 {
-    $role = BackendRole::query()->where('system_key', BackendRole::DEVELOPER)->sole();
-
-    return User::factory()->create(['is_site_admin' => true, 'backend_role_id' => $role->id]);
+    return User::factory()->create(['id' => User::DEVELOPER_ID]);
 }
 
 it('restricts every test-log operation to verified developers on the matching backend', function (SiteProfile $profile, string $module, string $other) {
@@ -137,7 +134,7 @@ it('deletes only with a current confirmation for the same developer, entry and p
     $confirmation = $host.$this->get($entryUrl.'/delete')->assertOk()->assertSee('确认删除')->viewData('deleteUrl');
     $this->delete($entryUrl)->assertForbidden();
     $this->delete(str_replace('/test-logs/'.$entry->id.'?', '/test-logs/'.$other->id.'?', $confirmation))->assertForbidden();
-    $this->actingAs(testLogDeveloper())->delete($confirmation)->assertForbidden();
+    $this->actingAs(User::factory()->create())->delete($confirmation)->assertForbidden();
     $this->actingAs($developer);
 
     config(['heji.profile' => SiteProfile::Shop->value]);

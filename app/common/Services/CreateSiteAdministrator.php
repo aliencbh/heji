@@ -2,9 +2,9 @@
 
 namespace App\common\Services;
 
-use App\Concerns\ProfileValidationRules;
 use App\common\Foundation\SiteApplication;
 use App\common\Foundation\SiteProfile;
+use App\Concerns\ProfileValidationRules;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -68,6 +68,9 @@ class CreateSiteAdministrator
         ])->validate();
 
         return DB::transaction(function () use ($username, $email, $password): User {
+            // Serialize assignments of the reserved developer ID.
+            DB::statement('LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE');
+
             if (User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
                 throw ValidationException::withMessages(['email' => 'Account already exists.']);
             }
@@ -76,12 +79,16 @@ class CreateSiteAdministrator
                 throw ValidationException::withMessages(['username' => 'Account identifier already exists.']);
             }
 
-            $user = User::create([
+            $user = new User([
                 'username' => $username,
                 'email' => $email,
                 'password' => $password,
             ]);
-            $user->forceFill(['is_site_admin' => true])->save();
+            $user->is_site_admin = true;
+            if (! User::query()->whereKey(User::DEVELOPER_ID)->exists()) {
+                $user->id = User::DEVELOPER_ID;
+            }
+            $user->save();
 
             return $user;
         });

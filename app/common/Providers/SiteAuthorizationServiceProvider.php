@@ -2,7 +2,6 @@
 
 namespace App\common\Providers;
 
-use App\common\Models\BackendRole;
 use App\common\Services\BackendAccess;
 use App\common\Services\BackendPages;
 use App\Models\User;
@@ -15,22 +14,23 @@ final class SiteAuthorizationServiceProvider extends ServiceProvider
     public function boot(BackendAccess $access): void
     {
         foreach (['shop', 'stock', 'recipe'] as $module) {
-            Gate::define($module.'.admin', fn (User $user): bool => $this->canAccess($user, $module));
+            Gate::define($module.'.admin', fn (User $user): bool => $this->matchesSite($module)
+                && ($access->isDeveloper($user) || $this->isSiteAdministrator($user)));
             Gate::define($module.'.developer', fn (User $user): bool => $this->matchesSite($module)
-                && $access->role($user)?->system_key === BackendRole::DEVELOPER);
+                && $access->isDeveloper($user));
 
             foreach (array_keys(BackendPages::labels()) as $page) {
                 Gate::define($module.'.backend.'.$page, fn (User $user): bool => $this->matchesSite($module)
-                    && $access->allows($access->role($user), $page));
+                    && $access->allows($user, $page));
             }
         }
     }
 
-    private function canAccess(User $user, string $module): bool
+    private function isSiteAdministrator(User $user): bool
     {
         // Team membership and mutable in-memory attributes do not grant site access.
-        return $this->matchesSite($module) && $user->exists
-            && User::query()->whereKey($user->getKey())
+        return $user->exists
+            && User::query()->whereKey($user->getOriginal('id'))
                 ->whereNotNull('email_verified_at')
                 ->where('is_site_admin', true)
                 ->exists();

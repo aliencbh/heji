@@ -1,11 +1,11 @@
 <?php
 
 use App\common\Foundation\SiteProfile;
-use App\common\Models\BackendRole;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-pest()->extend(TestCase::class)->use(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+pest()->extend(TestCase::class)->use(RefreshDatabase::class);
 
 beforeEach(function (): void {
     $this->withoutVite();
@@ -14,10 +14,7 @@ beforeEach(function (): void {
 
 function serverStatusDeveloper(): User
 {
-    return User::factory()->create([
-        'is_site_admin' => true,
-        'backend_role_id' => BackendRole::query()->where('system_key', BackendRole::DEVELOPER)->sole()->id,
-    ]);
+    return User::factory()->create(['id' => User::DEVELOPER_ID]);
 }
 
 it('protects the server status page and network endpoint on every backend', function (SiteProfile $profile, string $module, string $other) {

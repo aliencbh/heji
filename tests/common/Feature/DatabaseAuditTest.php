@@ -2,7 +2,6 @@
 
 use App\common\Foundation\SiteProfile;
 use App\common\Models\BackendCategory;
-use App\common\Models\BackendRole;
 use App\common\Models\DatabaseAuditEntry;
 use App\common\Services\DatabaseAudit;
 use App\Models\User;
@@ -21,10 +20,7 @@ beforeEach(function () {
 
 function auditDeveloper(): User
 {
-    return User::factory()->create([
-        'is_site_admin' => true,
-        'backend_role_id' => BackendRole::query()->where('system_key', BackendRole::DEVELOPER)->sole()->id,
-    ]);
+    return User::factory()->create(['id' => User::DEVELOPER_ID]);
 }
 
 it('protects the audit list, details and deletion on every backend host', function (SiteProfile $profile, string $module, string $other) {
@@ -151,7 +147,7 @@ it('filters and paginates, and only deletes the signed selected entries once', f
     $signed = 'https://shop.laravel.backend'.$confirm;
     $this->delete($url)->assertForbidden();
     $this->delete($signed.'&upper=1000')->assertForbidden();
-    $this->actingAs(auditDeveloper())->delete($signed)->assertForbidden();
+    $this->actingAs(User::factory()->create())->delete($signed)->assertForbidden();
     $this->actingAs($developer);
     config(['heji.profile' => SiteProfile::Shop->value]);
     $this->delete($signed)->assertForbidden();

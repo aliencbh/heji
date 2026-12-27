@@ -3,22 +3,20 @@
 use App\common\Foundation\SiteProfile;
 use App\common\Models\BackendDatabaseBackup;
 use App\common\Models\BackendDatabaseBackupSetting;
-use App\common\Models\BackendRole;
 use App\common\Services\DatabaseBackupDumper;
 use App\common\Services\DatabaseBackupException;
 use App\common\Services\DatabaseBackupManager;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-pest()->extend(TestCase::class)->use(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+pest()->extend(TestCase::class)->use(RefreshDatabase::class);
 
 final class FakeDatabaseBackupDumper implements DatabaseBackupDumper
 {
-    public function __construct(public bool $fail = false, public string $contents = 'complete PostgreSQL dump')
-    {
-    }
+    public function __construct(public bool $fail = false, public string $contents = 'complete PostgreSQL dump') {}
 
     public function dump(string $path): void
     {
@@ -46,10 +44,7 @@ afterEach(function (): void {
 
 function databaseBackupDeveloper(): User
 {
-    return User::factory()->create([
-        'is_site_admin' => true,
-        'backend_role_id' => BackendRole::query()->where('system_key', BackendRole::DEVELOPER)->sole()->id,
-    ]);
+    return User::factory()->create(['id' => User::DEVELOPER_ID]);
 }
 
 it('protects the backup page and all actions with developer access on every backend', function (SiteProfile $profile, string $module, string $other) {

@@ -88,7 +88,7 @@ final class BackendRoleController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if ($account === null || $account->is_site_admin) {
+            if ($account === null || $account->id === User::DEVELOPER_ID || $account->is_site_admin) {
                 throw ValidationException::withMessages(['username' => '找不到可通过此页面调整角色的账号。']);
             }
 
