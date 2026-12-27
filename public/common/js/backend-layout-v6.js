@@ -463,6 +463,7 @@
             if (
                 mobileQuery.matches ||
                 sidebarChangedByUser ||
+                shell.dataset.sidebarUserClicked === 'true' ||
                 shell.dataset.sidebarCollapsed === String(collapsed)
             ) {
                 return;
