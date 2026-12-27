@@ -297,6 +297,8 @@
         position: relative;
         z-index: 40;
         display: flex;
+        height: 100vh;
+        max-height: 100vh;
         min-height: 100vh;
         flex-direction: column;
         overflow: visible;
@@ -390,17 +392,22 @@
 
     .backend-sidebar-scroll {
         min-height: 0;
-        flex: 1;
-        overflow-y: auto;
+        height: 0;
+        flex: 1 1 0%;
+        overflow-y: scroll;
         overflow-x: hidden;
         padding: 1.2rem 0.75rem 6rem;
         overscroll-behavior: contain;
         scrollbar-color: var(--backend-sidebar-muted) transparent;
+        scrollbar-gutter: stable;
         scrollbar-width: thin;
+        touch-action: pan-y;
         -webkit-overflow-scrolling: touch;
     }
 
     .backend-sidebar-actions {
+        position: relative;
+        z-index: 55;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.4rem;
@@ -441,23 +448,15 @@
         top: calc(100% + 0.5rem);
         left: 0;
         width: min(24rem, calc(100vw - 1rem));
-        height: min(22rem, calc(100vh - 2rem));
-        min-height: 12rem;
-        max-height: calc(100vh - 2rem);
-        overflow-y: scroll;
-        overflow-x: hidden;
+        height: auto;
+        max-height: none;
+        overflow: visible;
         padding: 0.85rem;
         border: 1px solid var(--backend-sidebar-border);
         border-radius: 0.75rem;
         color: var(--foreground);
         background: var(--card);
         box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 30%);
-        overscroll-behavior: contain;
-        scrollbar-color: var(--muted-foreground) transparent;
-        scrollbar-gutter: stable;
-        scrollbar-width: thin;
-        touch-action: pan-y;
-        -webkit-overflow-scrolling: touch;
     }
 
     .backend-theme-palette-header {
@@ -859,6 +858,8 @@
             position: fixed;
             inset: 0 auto 0 0;
             width: min(18rem, 86vw);
+            height: 100dvh;
+            max-height: 100dvh;
             min-height: 100dvh;
             transform: translateX(-105%);
             box-shadow: 1rem 0 2.5rem rgb(0 0 0 / 24%);
