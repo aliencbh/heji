@@ -61,6 +61,9 @@ jobs:
           CREATE ROLE heji_shop_dev NOLOGIN;
           CREATE DATABASE heji_shop_dev;
           COMMENT ON DATABASE heji_shop_dev IS 'Disposable Heji audit permission test database';
+          CREATE ROLE heji_stock_dev NOLOGIN;
+          CREATE DATABASE heji_stock_dev OWNER heji_stock_dev;
+          COMMENT ON DATABASE heji_stock_dev IS 'Disposable Heji site deployment test database';
           SQL
 
           cp .env.testing.example .env.testing

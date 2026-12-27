@@ -1,7 +1,5 @@
 # Site database configuration guard (Laravel 13)
 
-Install the four PHP files over the project at their relative paths. This patch retains existing `.env` and `.env.testing` behavior. It does not include or modify any secrets, databases, roles, migrations, or Redis settings.
-
 | HEJI_SITE_PROFILE | DB_DATABASE     | DB_USERNAME     |
 | ----------------- | --------------- | --------------- |
 | shop              | heji_shop       | heji_shop       |
@@ -13,15 +11,26 @@ Install the four PHP files over the project at their relative paths. This patch 
 
 Each selected site's config must use `DB_CONNECTION=pgsql`, a nonempty password, a single TCP hostname or IP, a valid port, and an empty or null `DB_URL`. Existing template settings are compatible after a password is supplied. The guard checks the resolved configuration before providers are registered, even if configuration is cached. It rejects alternative connection options, read/write overrides, alternate pool database/port, non-public schema, nonempty table prefix, and unexpected driver or database identities. Only the validated `pgsql` named connection is retained for selected profiles; Redis is unchanged. Other deployment options (including TLS certificate configuration) require an explicit reviewed extension of the allowlist. The existing `DB_SSLMODE` must be a recognized libpq mode; this patch does not enforce TLS, which must be configured and verified before production use.
 
-This is a configuration guard, not PostgreSQL authorization. It does not connect to a database during bootstrap and does not verify the server, role privileges, actual database identity, server TLS, or unique passwords. Use separate restricted login roles and explicit server-side database ACLs; revoke inappropriate PUBLIC CONNECT privileges and verify negative cross-database connection tests before deployment. A role name alone is not proof of isolation. Do not deploy to production or run real-site migrations yet. A process with no selector retains the existing default behavior; production PHP-FPM pools must explicitly set the selector and prevent untrusted callers from selecting it.
+## Deploy or upgrade a site database
+
+Provision the database and its restricted login role from the table above, with that site's own credentials and database connection ACL. Run this Laravel deployment command from the project root for each profile being deployed. This example targets Shop development.
+
+```sh
+HEJI_SITE_PROFILE=shop.dev php artisan heji:database:deploy
+```
+
+Enter the PostgreSQL administrator password at the prompt. The default administrator role is `postgres`. Set `--administrator` for a different PostgreSQL superuser. For automated deployments, inject `HEJI_DATABASE_DEPLOY_PASSWORD` into this command's process from the deployment secret store and add `--no-interaction`. Give the web and worker processes only the corresponding site login credentials.
+
+The command runs Laravel's shared and selected module migrations, grants the site's runtime role access to the listed application tables and their sequences, and configures the dedicated audit writer. Existing application-owned project objects are transferred to the administrator. Grants and migrations commit together, and rerunning the command reconciles access on an existing database. Register new runtime tables in `database/common/postgresql/grant_site_runtime.sql` when adding site migrations.
+
+Use separate restricted login roles and explicit server-side connection ACLs for the site databases. Revoke inappropriate `PUBLIC CONNECT` privileges and verify cross-site connection denial before exposing the services. Production PHP-FPM pools must set the profile selector and prevent untrusted callers from selecting it.
 
 ## Verification after installing
 
-From the project root in PowerShell, with the selector absent and the existing dedicated testing database available:
+Run the Laravel suite from the project root with `HEJI_SITE_PROFILE` unset and the dedicated testing database configured.
 
-```powershell
-Remove-Item Env:HEJI_SITE_PROFILE -ErrorAction SilentlyContinue
+```sh
 php artisan test --env=testing
 ```
 
-The two new/updated test files check actual Laravel bootstrap using temporary dotenv fixtures, six expected database identities, wrong database/role, URL and other option overrides, incomplete configuration, cache mismatch, and error message redaction. No real site database connections are made by these new tests. Existing feature tests still use the dedicated `heji_testing` database. The full Laravel suite must be run in the project environment. Rebuild each profile cache after later updating its credentials; do not copy cached configuration files across profiles. Do not set the selector for the general test suite.
+GitHub Actions also provisions disposable PostgreSQL databases for the audit and deployment integration tests. These tests exercise migrations, application queries and writes, the audit trigger, and recovery after a failed deployment. Rebuild each profile's cache after updating its credentials, using that profile's settings.

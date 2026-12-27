@@ -3,6 +3,7 @@
 use App\common\Console\Commands\ClearSiteAccountsCommand;
 use App\common\Console\Commands\CreateSiteAdminCommand;
 use App\common\Console\Commands\DatabaseBackupCommand;
+use App\common\Console\Commands\DeploySiteDatabaseCommand;
 use App\common\Console\Commands\GrantSiteDeveloperCommand;
 use App\common\Console\Commands\ImportTestLogsCommand;
 use App\common\Console\Commands\SecureDatabaseAuditCommand;
@@ -38,6 +39,7 @@ return SiteApplication::configure(basePath: dirname(__DIR__))
         GrantSiteDeveloperCommand::class,
         ImportTestLogsCommand::class,
         DatabaseBackupCommand::class,
+        DeploySiteDatabaseCommand::class,
         SecureDatabaseAuditCommand::class,
     ])
     ->withSchedule(function (Schedule $schedule): void {
