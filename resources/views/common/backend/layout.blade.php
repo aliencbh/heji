@@ -30,7 +30,7 @@
             跳至主要内容
         </a>
 
-        <div id="backend-shell" class="backend-shell" data-sidebar-collapsed="false" data-mobile-open="false">
+        <div id="backend-shell" class="backend-shell" data-layout="sidebar" data-sidebar-collapsed="false" data-mobile-open="false">
             <div id="backend-sidebar-scrim" class="backend-sidebar-scrim" aria-hidden="true"></div>
 
             <aside id="backend-sidebar" class="backend-sidebar" aria-label="后台侧栏">
@@ -48,9 +48,24 @@
                     </button>
                 </div>
 
+                <div class="backend-sidebar-actions" aria-label="导航工具">
+                    <button id="backend-layout-action" type="button" class="backend-sidebar-action" aria-label="切换为顶部布局" title="切换为顶部布局" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg>
+                        <span class="backend-sidebar-label" data-i18n-zh="切换布局" data-i18n-en="Toggle layout">切换布局</span>
+                    </button>
+                    <button id="backend-translation-action" type="button" class="backend-sidebar-action" aria-label="翻译" title="翻译" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v12H8l-4 3z"></path><path d="M8 9h8M8 13h5"></path></svg>
+                        <span class="backend-sidebar-label" data-i18n-zh="翻译" data-i18n-en="中文">翻译</span>
+                    </button>
+                </div>
+
                 <div class="backend-sidebar-scroll">
                     <nav aria-label="后台导航" class="backend-navigation">
-                        <p class="backend-nav-caption backend-sidebar-label">工作台</p>
+                        <button type="button" class="backend-nav-group-toggle" data-sidebar-group="workspace" data-sidebar-group-target="backend-nav-workspace" aria-controls="backend-nav-workspace" aria-expanded="true">
+                            <span class="backend-sidebar-label" data-i18n-zh="工作台" data-i18n-en="Workspace">工作台</span>
+                            <svg class="backend-nav-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"></path></svg>
+                        </button>
+                        <div id="backend-nav-workspace" class="backend-nav-group-content">
                         <ul role="list" class="backend-nav-list">
                             @if ($showHome)
                                 <li>
@@ -59,7 +74,7 @@
                                        class="backend-nav-link {{ request()->routeIs($homeRoute) ? 'is-active' : '' }}"
                                        title="后台首页">
                                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 10 8-6 8 6v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"></path><path d="M9 20v-6h6v6"></path></svg>
-                                        <span class="backend-sidebar-label">后台首页</span>
+                                        <span class="backend-sidebar-label" data-i18n-zh="后台首页" data-i18n-en="Home">后台首页</span>
                                     </a>
                                 </li>
                             @endif
@@ -75,9 +90,14 @@
                                 </li>
                             @endcan
                         </ul>
+                        </div>
 
                         @can($module.'.developer')
-                            <p class="backend-nav-caption backend-sidebar-label">开发者</p>
+                            <button type="button" class="backend-nav-group-toggle" data-sidebar-group="developer" data-sidebar-group-target="backend-nav-developer" aria-controls="backend-nav-developer" aria-expanded="true">
+                                <span class="backend-sidebar-label" data-i18n-zh="开发者" data-i18n-en="Developer">开发者</span>
+                                <svg class="backend-nav-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"></path></svg>
+                            </button>
+                            <div id="backend-nav-developer" class="backend-nav-group-content">
                             <ul role="list" class="backend-nav-list">
                                 <li>
                                     <a href="{{ route($roleIndex, absolute: false) }}"
@@ -85,7 +105,7 @@
                                        class="backend-nav-link {{ $inRoles ? 'is-active' : '' }}"
                                        title="角色与页面权限">
                                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3"></circle><path d="M3 20a6 6 0 0 1 12 0"></path><path d="M16 8h5M18.5 5.5v5"></path></svg>
-                                        <span class="backend-sidebar-label">角色与页面权限</span>
+                                        <span class="backend-sidebar-label" data-i18n-zh="角色与页面权限" data-i18n-en="Roles and permissions">角色与页面权限</span>
                                     </a>
                                 </li>
                                 <li>
@@ -94,7 +114,7 @@
                                        class="backend-nav-link {{ $inAudit ? 'is-active' : '' }}"
                                        title="数据库日志">
                                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="7" ry="3"></ellipse><path d="M5 5v7c0 1.7 3.1 3 7 3s7-1.3 7-3V5"></path><path d="M5 12v7c0 1.7 3.1 3 7 3s7-1.3 7-3v-7"></path></svg>
-                                        <span class="backend-sidebar-label">数据库日志</span>
+                                        <span class="backend-sidebar-label" data-i18n-zh="数据库日志" data-i18n-en="Database logs">数据库日志</span>
                                     </a>
                                 </li>
                                 <li>
@@ -103,7 +123,7 @@
                                        class="backend-nav-link {{ $inErrors ? 'is-active' : '' }}"
                                        title="错误日志">
                                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 21 20H3z"></path><path d="M12 9v5M12 17h.01"></path></svg>
-                                        <span class="backend-sidebar-label">错误日志</span>
+                                        <span class="backend-sidebar-label" data-i18n-zh="错误日志" data-i18n-en="Error logs">错误日志</span>
                                     </a>
                                 </li>
                                 <li>
@@ -112,7 +132,7 @@
                                        class="backend-nav-link {{ $inTests ? 'is-active' : '' }}"
                                        title="测试日志">
                                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"></path><path d="M8 15h8"></path></svg>
-                                        <span class="backend-sidebar-label">测试日志</span>
+                                        <span class="backend-sidebar-label" data-i18n-zh="测试日志" data-i18n-en="Test logs">测试日志</span>
                                     </a>
                                 </li>
                                 <li>
@@ -121,7 +141,7 @@
                                        class="backend-nav-link {{ $inBackups ? 'is-active' : '' }}"
                                        title="数据库备份">
                                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h8M8 17h5"></path></svg>
-                                        <span class="backend-sidebar-label">数据库备份</span>
+                                        <span class="backend-sidebar-label" data-i18n-zh="数据库备份" data-i18n-en="Database backups">数据库备份</span>
                                     </a>
                                 </li>
                                 <li>
@@ -130,10 +150,11 @@
                                        class="backend-nav-link {{ $inStatus ? 'is-active' : '' }}"
                                        title="服务器状态">
                                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 17h16M6 17V7h12v10"></path><path d="m8 13 2-2 2 2 3-4"></path></svg>
-                                        <span class="backend-sidebar-label">服务器状态</span>
+                                        <span class="backend-sidebar-label" data-i18n-zh="服务器状态" data-i18n-en="Server status">服务器状态</span>
                                     </a>
                                 </li>
                             </ul>
+                            </div>
                         @endcan
                     </nav>
                 </div>
@@ -229,80 +250,6 @@
         </div>
 
         @stack('scripts')
-        <script>
-            (() => {
-                const shell = document.getElementById('backend-shell');
-                const sidebarToggle = document.getElementById('backend-sidebar-toggle');
-                const sidebarOpen = document.getElementById('backend-sidebar-open');
-                const scrim = document.getElementById('backend-sidebar-scrim');
-                const mobileQuery = window.matchMedia('(max-width: 767px)');
-
-                if (!shell || !sidebarToggle || !sidebarOpen || !scrim) {
-                    return;
-                }
-
-                let collapsed = false;
-
-                try {
-                    collapsed = window.localStorage.getItem('heji.backend.sidebar') === 'collapsed';
-                } catch (error) {
-                    collapsed = false;
-                }
-
-                const setMobileState = (open) => {
-                    shell.dataset.mobileOpen = open ? 'true' : 'false';
-                    sidebarOpen.setAttribute('aria-expanded', String(open));
-                    sidebarToggle.setAttribute('aria-expanded', String(open));
-                    sidebarToggle.setAttribute('aria-label', open ? '关闭导航栏' : '打开导航栏');
-                    sidebarToggle.setAttribute('title', open ? '关闭导航栏' : '打开导航栏');
-                    document.body.classList.toggle('backend-sidebar-lock', open && mobileQuery.matches);
-                };
-
-                const setDesktopState = (isCollapsed) => {
-                    collapsed = isCollapsed;
-                    shell.dataset.sidebarCollapsed = String(isCollapsed);
-                    sidebarToggle.setAttribute('aria-expanded', String(!isCollapsed));
-                    sidebarToggle.setAttribute('aria-label', isCollapsed ? '展开导航栏' : '收缩导航栏');
-                    sidebarToggle.setAttribute('title', isCollapsed ? '展开导航栏' : '收缩导航栏');
-
-                    try {
-                        window.localStorage.setItem('heji.backend.sidebar', isCollapsed ? 'collapsed' : 'expanded');
-                    } catch (error) {
-                        // Local storage can be unavailable in privacy-restricted browsers.
-                    }
-                };
-
-                const syncLayout = () => {
-                    if (mobileQuery.matches) {
-                        shell.dataset.sidebarCollapsed = 'false';
-                        setMobileState(false);
-                    } else {
-                        setMobileState(false);
-                        setDesktopState(collapsed);
-                    }
-                };
-
-                sidebarToggle.addEventListener('click', () => {
-                    if (mobileQuery.matches) {
-                        setMobileState(shell.dataset.mobileOpen !== 'true');
-                    } else {
-                        setDesktopState(!collapsed);
-                    }
-                });
-                sidebarOpen.addEventListener('click', () => setMobileState(true));
-                scrim.addEventListener('click', () => setMobileState(false));
-                document.addEventListener('keydown', (event) => {
-                    if (event.key === 'Escape' && mobileQuery.matches) {
-                        setMobileState(false);
-                    }
-                });
-                if (typeof mobileQuery.addEventListener === 'function') {
-                    mobileQuery.addEventListener('change', syncLayout);
-                } else {
-                    mobileQuery.addListener(syncLayout);
-                }
-                syncLayout();
-            })();
-        </script>
+        <script src="{{ asset('common/js/backend-layout.js') }}" defer></script>
     </body>
 </html>

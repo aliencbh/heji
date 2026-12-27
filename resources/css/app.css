@@ -263,9 +263,104 @@
         scrollbar-width: thin;
     }
 
+    .backend-sidebar-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.4rem;
+        padding: 0.75rem;
+        border-bottom: 1px solid #292a2e;
+    }
+
+    .backend-sidebar-action {
+        display: inline-flex;
+        min-height: 2.75rem;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        padding: 0.45rem 0.5rem;
+        border: 1px solid transparent;
+        border-radius: 0.6rem;
+        color: #d5d5d8;
+        background: transparent;
+        cursor: pointer;
+        font-size: 0.8rem;
+        transition:
+            background-color 140ms ease,
+            color 140ms ease;
+    }
+
+    .backend-sidebar-action:hover,
+    .backend-sidebar-action:focus-visible,
+    .backend-sidebar-action[aria-pressed='true'] {
+        color: #fff;
+        background: #292a2e;
+        outline: none;
+    }
+
+    .backend-sidebar-action svg {
+        width: 1.1rem;
+        height: 1.1rem;
+        flex: 0 0 1.1rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.6;
+    }
+
     .backend-navigation {
         display: grid;
         gap: 0.45rem;
+    }
+
+    .backend-nav-group-toggle {
+        display: flex;
+        width: 100%;
+        min-height: 2.75rem;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid transparent;
+        border-radius: 0.65rem;
+        color: #85868c;
+        background: transparent;
+        cursor: pointer;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-align: left;
+        text-transform: uppercase;
+        transition:
+            background-color 140ms ease,
+            color 140ms ease;
+    }
+
+    .backend-nav-group-toggle:hover,
+    .backend-nav-group-toggle:focus-visible {
+        color: #fff;
+        background: #292a2e;
+        outline: none;
+    }
+
+    .backend-nav-chevron {
+        width: 1rem;
+        height: 1rem;
+        flex: 0 0 1rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.8;
+        transition: transform 140ms ease;
+    }
+
+    .backend-nav-group-toggle[aria-expanded='false'] .backend-nav-chevron {
+        transform: rotate(-90deg);
+    }
+
+    .backend-nav-group-content[hidden] {
+        display: none;
     }
 
     .backend-nav-caption {
@@ -391,6 +486,80 @@
         display: none;
     }
 
+    @media (min-width: 768px) {
+        .backend-shell[data-layout='topbar'] {
+            display: block;
+        }
+
+        .backend-shell[data-layout='topbar'] .backend-sidebar {
+            min-height: auto;
+            border-right: 0;
+            border-bottom: 1px solid #292a2e;
+        }
+
+        .backend-shell[data-layout='topbar'] .backend-sidebar-header {
+            padding-inline: 1.5rem;
+        }
+
+        .backend-shell[data-layout='topbar'] .backend-sidebar-toggle {
+            display: none;
+        }
+
+        .backend-shell[data-layout='topbar'] .backend-sidebar-actions {
+            position: absolute;
+            top: 0.875rem;
+            right: 1.5rem;
+            width: 15rem;
+            padding: 0;
+            border-bottom: 0;
+        }
+
+        .backend-shell[data-layout='topbar'] .backend-sidebar-scroll {
+            flex: none;
+            overflow-x: auto;
+            overflow-y: visible;
+            padding: 0.65rem 1.5rem;
+        }
+
+        .backend-shell[data-layout='topbar'] .backend-navigation {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            min-width: max-content;
+        }
+
+        .backend-shell[data-layout='topbar'] .backend-nav-group-toggle {
+            width: auto;
+            min-width: 6rem;
+            flex: 0 0 auto;
+        }
+
+        .backend-shell[data-layout='topbar'] .backend-nav-group-content {
+            flex: 0 0 auto;
+        }
+
+        .backend-shell[data-layout='topbar'] .backend-nav-list {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .backend-shell[data-layout='topbar'] .backend-nav-link {
+            min-height: 2.75rem;
+            white-space: nowrap;
+        }
+
+        .backend-shell[data-layout='topbar'] .backend-sidebar-account {
+            min-height: 3.75rem;
+            padding: 0.6rem 1.5rem;
+            border-top: 1px solid #292a2e;
+        }
+
+        .backend-shell[data-layout='topbar'] .backend-main {
+            min-height: calc(100vh - 12.75rem);
+        }
+    }
+
     .backend-shell[data-sidebar-collapsed='true'] .backend-sidebar-header {
         justify-content: center;
         padding-inline: 0.75rem;
@@ -401,6 +570,24 @@
     }
 
     .backend-shell[data-sidebar-collapsed='true'] .backend-sidebar-label {
+        display: none;
+    }
+
+    .backend-shell[data-sidebar-collapsed='true'] .backend-sidebar-actions {
+        grid-template-columns: 1fr;
+        padding-inline: 0.5rem;
+    }
+
+    .backend-shell[data-sidebar-collapsed='true'] .backend-sidebar-action {
+        padding-inline: 0.4rem;
+    }
+
+    .backend-shell[data-sidebar-collapsed='true'] .backend-nav-group-toggle {
+        justify-content: center;
+        padding-inline: 0.5rem;
+    }
+
+    .backend-shell[data-sidebar-collapsed='true'] .backend-nav-chevron {
         display: none;
     }
 
@@ -446,6 +633,10 @@
             gap: 0.65rem;
             padding-inline: 0.6rem;
             font-size: 0.82rem;
+        }
+
+        .backend-sidebar-actions {
+            padding-inline: 0.5rem;
         }
     }
 
@@ -496,7 +687,10 @@
         .backend-sidebar-toggle,
         .backend-mobile-toggle,
         .backend-account-logout,
-        .backend-nav-link {
+        .backend-nav-link,
+        .backend-sidebar-action,
+        .backend-nav-group-toggle,
+        .backend-nav-chevron {
             transition: none;
         }
     }

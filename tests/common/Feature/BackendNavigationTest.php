@@ -21,9 +21,11 @@ it('renders the shared navigation and current page on each backend host', functi
     $menu = $html->querySelector('nav[aria-label="后台导航"]');
     $breadcrumb = $html->querySelector('nav[aria-label="面包屑导航"] ol');
 
-    expect($html->querySelector('#backend-shell[data-sidebar-collapsed="false"]'))->not->toBeNull()
+    expect($html->querySelector('#backend-shell[data-layout="sidebar"][data-sidebar-collapsed="false"]'))->not->toBeNull()
         ->and($html->querySelector('#backend-sidebar-toggle[aria-controls="backend-sidebar"]'))->not->toBeNull()
         ->and($html->querySelector('#backend-sidebar-open[aria-controls="backend-sidebar"]'))->not->toBeNull()
+        ->and($html->querySelector('#backend-layout-action[aria-pressed="false"]'))->not->toBeNull()
+        ->and(trim($html->querySelector('#backend-layout-action [data-i18n-zh="切换布局"]')?->textContent ?? ''))->toBe('切换布局')
         ->and($menu?->querySelector('a[aria-current="page"]')?->getAttribute('href'))->toBe('/')
         ->and($menu?->querySelector('a[href="/#backend-account"]'))->toBeNull()
         ->and(trim($breadcrumb?->querySelector('li span')?->textContent ?? ''))->toBe($siteName)
