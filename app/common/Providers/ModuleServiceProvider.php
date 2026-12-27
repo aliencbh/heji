@@ -3,11 +3,18 @@
 namespace App\common\Providers;
 
 use App\common\Foundation\SiteProfile;
+use App\common\Services\DatabaseBackupDumper;
+use App\common\Services\PgDumpDatabaseBackupDumper;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Support\ServiceProvider;
 
 final class ModuleServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->singleton(DatabaseBackupDumper::class, PgDumpDatabaseBackupDumper::class);
+    }
+
     public function boot(): void
     {
         $modules = ['common', 'shop', 'stock', 'recipe'];

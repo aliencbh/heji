@@ -85,7 +85,7 @@ it('records creation, prior values and deletion with the authenticated operator 
 it('audits raw and bulk writes transactionally, omits credentials and installs same-name partitions', function () {
     $sources = app(DatabaseAudit::class)->sources();
     expect($sources)->toBe([
-        'backend_categories', 'backend_error_logs', 'backend_roles', 'backend_test_logs', 'cache', 'cache_locks', 'failed_jobs', 'job_batches',
+        'backend_backup_settings', 'backend_categories', 'backend_database_backups', 'backend_error_logs', 'backend_roles', 'backend_test_logs', 'cache', 'cache_locks', 'failed_jobs', 'job_batches',
         'jobs', 'migrations', 'passkeys', 'password_reset_tokens', 'sessions', 'users',
     ]);
 
@@ -194,14 +194,20 @@ it('can reverse and reapply the audit migration without changing source rows', f
     $migration = require database_path('common/migrations/2026_12_27_000003_create_database_audit.php');
     $errorLogs = require database_path('common/migrations/2026_12_27_000004_create_backend_error_logs.php');
     $testLogs = require database_path('common/migrations/2026_12_27_000005_create_backend_test_logs.php');
+    $backups = require database_path('common/migrations/2026_12_27_000006_create_backend_database_backups.php');
+    $backupAudit = require database_path('common/migrations/2026_12_27_000007_add_backend_backup_audit.php');
     $testLogs->down();
     $errorLogs->down();
+    $backupAudit->down();
+    $backups->down();
     $migration->down();
     expect(Schema::hasTable('heji_database_audit'))->toBeFalse()
         ->and(Schema::hasTable('heji_audit.users'))->toBeFalse();
     $this->assertModelExists($category);
 
     $migration->up();
+    $backups->up();
+    $backupAudit->up();
     expect(Schema::hasTable('heji_audit.backend_categories'))->toBeTrue();
     $category->update(['name' => '重新开始']);
     expect(app(DatabaseAudit::class)->filtered(['source' => 'backend_categories'])->sole()->before_data['name'])->toBe('保留');

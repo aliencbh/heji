@@ -8,11 +8,13 @@
         $auditIndex = $backend.'.database-audit.index';
         $errorIndex = $backend.'.error-logs.index';
         $testIndex = $backend.'.test-logs.index';
+        $backupIndex = $backend.'.database-backups.index';
         $inCategories = request()->routeIs($backend.'.categories.*');
         $inRoles = request()->routeIs($backend.'.roles.*');
         $inAudit = request()->routeIs($backend.'.database-audit.*');
         $inErrors = request()->routeIs($backend.'.error-logs.*');
         $inTests = request()->routeIs($backend.'.test-logs.*');
+        $inBackups = request()->routeIs($backend.'.database-backups.*');
         $showHome = \Illuminate\Support\Facades\Gate::allows($homeRoute);
     @endphp
     <head>
@@ -96,6 +98,13 @@
                                         测试日志
                                     </a>
                                 </li>
+                                <li>
+                                    <a href="{{ route($backupIndex, absolute: false) }}"
+                                       @if ($inBackups) aria-current="{{ request()->routeIs($backupIndex) ? 'page' : 'location' }}" @endif
+                                       class="flex min-h-11 items-center rounded-md px-3 hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current]:bg-sidebar-accent aria-[current]:font-semibold">
+                                        数据库备份
+                                    </a>
+                                </li>
                             </ul>
                         </details>
                     @endcan
@@ -106,7 +115,7 @@
                 <nav aria-label="面包屑导航" class="border-b border-border bg-card px-4 py-4 text-sm sm:px-8">
                     <ol role="list" class="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <li>
-                            @if ($showHome && ($inCategories || $inRoles || $inAudit || $inErrors || $inTests))
+                            @if ($showHome && ($inCategories || $inRoles || $inAudit || $inErrors || $inTests || $inBackups))
                                 <a href="{{ route($homeRoute, absolute: false) }}" class="text-muted-foreground hover:underline">{{ $siteName }}</a>
                             @else
                                 <span class="text-muted-foreground">{{ $siteName }}</span>
@@ -140,6 +149,12 @@
                             <li class="flex items-center gap-3">
                                 <span aria-hidden="true" class="text-muted-foreground">/</span>
                                 <a href="{{ route($testIndex, absolute: false) }}" class="text-muted-foreground hover:underline">测试日志</a>
+                            </li>
+                        @endif
+                        @if ($inBackups && !request()->routeIs($backupIndex))
+                            <li class="flex items-center gap-3">
+                                <span aria-hidden="true" class="text-muted-foreground">/</span>
+                                <a href="{{ route($backupIndex, absolute: false) }}" class="text-muted-foreground hover:underline">数据库备份</a>
                             </li>
                         @endif
                         <li class="flex items-center gap-3 font-medium">
