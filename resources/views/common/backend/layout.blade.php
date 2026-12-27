@@ -25,12 +25,12 @@
         <title>@yield('page-title') · {{ $siteName }}</title>
         @vite('resources/css/app.css')
     </head>
-    <body class="backend-page min-h-screen bg-muted font-sans text-foreground antialiased">
+    <body class="backend-page min-h-screen bg-background font-sans text-foreground antialiased" data-theme="black">
         <a href="#backend-content" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-md focus:bg-card focus:px-4 focus:py-2">
             跳至主要内容
         </a>
 
-        <div id="backend-shell" class="backend-shell" data-layout="sidebar" data-sidebar-collapsed="false" data-mobile-open="false">
+        <div id="backend-shell" class="backend-shell" data-theme="black" data-sidebar-collapsed="false" data-mobile-open="false">
             <div id="backend-sidebar-scrim" class="backend-sidebar-scrim" aria-hidden="true"></div>
 
             <aside id="backend-sidebar" class="backend-sidebar" aria-label="后台侧栏">
@@ -49,8 +49,8 @@
                 </div>
 
                 <div class="backend-sidebar-actions" aria-label="导航工具">
-                    <button id="backend-layout-action" type="button" class="backend-sidebar-action" aria-label="切换为顶部布局" title="切换为顶部布局" aria-pressed="false">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg>
+                    <button id="backend-layout-action" type="button" class="backend-sidebar-action" aria-label="切换为蓝色主题" title="切换为蓝色主题" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9c0-1.1-.9-2-2-2h-1.5a2.5 2.5 0 0 1-2.5-2.5V6a3 3 0 0 0-3-3z"></path><circle cx="7.5" cy="11" r="1"></circle><circle cx="9.5" cy="7.5" r="1"></circle><circle cx="14" cy="7" r="1"></circle></svg>
                         <span class="backend-sidebar-label" data-i18n-zh="切换布局" data-i18n-en="Toggle layout">切换布局</span>
                     </button>
                     <button id="backend-translation-action" type="button" class="backend-sidebar-action" aria-label="翻译" title="翻译" aria-pressed="false">
@@ -160,7 +160,7 @@
                 </div>
 
                 @auth
-                    <div class="backend-sidebar-account">
+                    <div id="backend-account" class="backend-sidebar-account">
                         <span class="backend-account-avatar" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(auth()->user()?->username ?? 'U', 0, 1)) }}</span>
                         <div class="backend-sidebar-label backend-account-details">
                             <strong>{{ auth()->user()?->username }}</strong>

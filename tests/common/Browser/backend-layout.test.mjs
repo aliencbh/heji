@@ -62,7 +62,7 @@ function createWindow(matches = false) {
     };
 }
 
-function render({ mobile = false, storedLayout = null } = {}) {
+function render({ mobile = false, storedTheme = null } = {}) {
     const shell = new Element();
     const sidebarToggle = new Element();
     const sidebarOpen = new Element();
@@ -72,8 +72,8 @@ function render({ mobile = false, storedLayout = null } = {}) {
     groupToggle.dataset.sidebarGroupTarget = 'group-content';
     const groupContent = new Element();
     const context = createWindow(mobile);
-    if (storedLayout) {
-        context.storage.set('heji.backend.layout', storedLayout);
+    if (storedTheme) {
+        context.storage.set('heji.backend.theme', storedTheme);
     }
 
     const elements = new Map([
@@ -86,7 +86,7 @@ function render({ mobile = false, storedLayout = null } = {}) {
     ]);
     const documentListeners = new Map();
     const document = {
-        body: { classList: { toggle() {} } },
+        body: { dataset: {}, classList: { toggle() {} } },
         getElementById(id) {
             return elements.get(id) ?? null;
         },
@@ -118,19 +118,30 @@ function render({ mobile = false, storedLayout = null } = {}) {
     };
 }
 
-test('switches between sidebar and topbar layouts and persists the choice', () => {
+test('switches the full page between black and blue themes and persists the choice', () => {
     const view = render();
 
-    assert.equal(view.shell.dataset.layout, 'sidebar');
+    assert.equal(view.shell.dataset.theme, 'black');
+    assert.equal(view.document.body.dataset.theme, 'black');
+    assert.equal(view.context.storage.get('heji.backend.theme'), 'black');
     view.layoutAction.dispatchEvent(new Event('click'));
-    assert.equal(view.shell.dataset.layout, 'topbar');
+    assert.equal(view.shell.dataset.theme, 'blue');
+    assert.equal(view.document.body.dataset.theme, 'blue');
+    assert.equal(view.context.storage.get('heji.backend.theme'), 'blue');
     assert.equal(view.layoutAction.getAttribute('aria-pressed'), 'true');
-    assert.equal(view.context.storage.get('heji.backend.layout'), 'topbar');
+    assert.equal(
+        view.layoutAction.getAttribute('aria-label'),
+        '切换为黑色主题',
+    );
 
     view.layoutAction.dispatchEvent(new Event('click'));
-    assert.equal(view.shell.dataset.layout, 'sidebar');
+    assert.equal(view.shell.dataset.theme, 'black');
     assert.equal(view.layoutAction.getAttribute('aria-pressed'), 'false');
-    assert.equal(view.context.storage.get('heji.backend.layout'), 'sidebar');
+    assert.equal(view.context.storage.get('heji.backend.theme'), 'black');
+    assert.equal(
+        view.layoutAction.getAttribute('aria-label'),
+        '切换为蓝色主题',
+    );
 });
 
 test('collapses and expands the desktop sidebar and persists the state', () => {
@@ -145,10 +156,11 @@ test('collapses and expands the desktop sidebar and persists the state', () => {
     assert.equal(view.context.storage.get('heji.backend.sidebar'), 'expanded');
 });
 
-test('restores a stored topbar layout and keeps mobile navigation open and closable', () => {
-    const view = render({ mobile: true, storedLayout: 'topbar' });
+test('restores a stored blue theme and keeps mobile navigation open and closable', () => {
+    const view = render({ mobile: true, storedTheme: 'blue' });
 
-    assert.equal(view.shell.dataset.layout, 'topbar');
+    assert.equal(view.shell.dataset.theme, 'blue');
+    assert.equal(view.layoutAction.getAttribute('aria-pressed'), 'true');
     view.sidebarOpen.dispatchEvent(new Event('click'));
     assert.equal(view.shell.dataset.mobileOpen, 'true');
     const escapeEvent = new Event('keydown');

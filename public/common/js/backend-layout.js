@@ -11,18 +11,18 @@
     }
 
     let collapsed = false;
-    let layout = 'sidebar';
+    let theme = 'black';
 
     try {
         collapsed =
             window.localStorage.getItem('heji.backend.sidebar') === 'collapsed';
-        layout =
-            window.localStorage.getItem('heji.backend.layout') === 'topbar'
-                ? 'topbar'
-                : 'sidebar';
+        theme =
+            window.localStorage.getItem('heji.backend.theme') === 'blue'
+                ? 'blue'
+                : 'black';
     } catch (error) {
         collapsed = false;
-        layout = 'sidebar';
+        theme = 'black';
     }
 
     const setMobileState = (open) => {
@@ -63,56 +63,49 @@
         }
     };
 
-    const setLayout = (nextLayout) => {
-        layout = nextLayout === 'topbar' ? 'topbar' : 'sidebar';
-        shell.dataset.layout = layout;
+    const setTheme = (nextTheme) => {
+        theme = nextTheme === 'blue' ? 'blue' : 'black';
+        shell.dataset.theme = theme;
+        document.body.dataset.theme = theme;
 
         if (layoutAction) {
             const nextLabel =
-                layout === 'topbar' ? '切换为侧栏布局' : '切换为顶部布局';
-            layoutAction.setAttribute(
-                'aria-pressed',
-                String(layout === 'topbar'),
-            );
+                theme === 'blue' ? '切换为黑色主题' : '切换为蓝色主题';
+            layoutAction.setAttribute('aria-pressed', String(theme === 'blue'));
             layoutAction.setAttribute('aria-label', nextLabel);
             layoutAction.setAttribute('title', nextLabel);
         }
 
         try {
-            window.localStorage.setItem('heji.backend.layout', layout);
+            window.localStorage.setItem('heji.backend.theme', theme);
         } catch (error) {
             // Local storage can be unavailable in privacy-restricted browsers.
         }
     };
 
-    const syncLayout = () => {
-        setLayout(layout);
+    const syncState = () => {
+        setTheme(theme);
 
         if (mobileQuery.matches) {
             shell.dataset.sidebarCollapsed = 'false';
             setMobileState(false);
         } else {
             setMobileState(false);
-            shell.dataset.sidebarCollapsed =
-                layout === 'topbar' ? 'false' : String(collapsed);
-            if (layout === 'sidebar') {
-                setDesktopState(collapsed);
-            }
+            setDesktopState(collapsed);
         }
     };
 
     sidebarToggle.addEventListener('click', () => {
         if (mobileQuery.matches) {
             setMobileState(shell.dataset.mobileOpen !== 'true');
-        } else if (layout === 'sidebar') {
+        } else {
             setDesktopState(!collapsed);
         }
     });
     sidebarOpen.addEventListener('click', () => setMobileState(true));
     scrim.addEventListener('click', () => setMobileState(false));
     layoutAction?.addEventListener('click', () => {
-        setLayout(layout === 'topbar' ? 'sidebar' : 'topbar');
-        syncLayout();
+        setTheme(theme === 'blue' ? 'black' : 'blue');
     });
     document
         .querySelectorAll('[data-sidebar-group-target]')
@@ -137,9 +130,9 @@
         }
     });
     if (typeof mobileQuery.addEventListener === 'function') {
-        mobileQuery.addEventListener('change', syncLayout);
+        mobileQuery.addEventListener('change', syncState);
     } else {
-        mobileQuery.addListener(syncLayout);
+        mobileQuery.addListener(syncState);
     }
-    syncLayout();
+    syncState();
 })();

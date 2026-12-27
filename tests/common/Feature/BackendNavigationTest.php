@@ -21,10 +21,10 @@ it('renders the shared navigation and current page on each backend host', functi
     $menu = $html->querySelector('nav[aria-label="后台导航"]');
     $breadcrumb = $html->querySelector('nav[aria-label="面包屑导航"] ol');
 
-    expect($html->querySelector('#backend-shell[data-layout="sidebar"][data-sidebar-collapsed="false"]'))->not->toBeNull()
+    expect($html->querySelector('#backend-shell[data-theme="black"][data-sidebar-collapsed="false"]'))->not->toBeNull()
         ->and($html->querySelector('#backend-sidebar-toggle[aria-controls="backend-sidebar"]'))->not->toBeNull()
         ->and($html->querySelector('#backend-sidebar-open[aria-controls="backend-sidebar"]'))->not->toBeNull()
-        ->and($html->querySelector('#backend-layout-action[aria-pressed="false"]'))->not->toBeNull()
+        ->and($html->querySelector('#backend-layout-action[aria-pressed="false"][aria-label="切换为蓝色主题"]'))->not->toBeNull()
         ->and(trim($html->querySelector('#backend-layout-action [data-i18n-zh="切换布局"]')?->textContent ?? ''))->toBe('切换布局')
         ->and($menu?->querySelector('a[aria-current="page"]')?->getAttribute('href'))->toBe('/')
         ->and($menu?->querySelector('a[href="/#backend-account"]'))->toBeNull()
@@ -32,7 +32,7 @@ it('renders the shared navigation and current page on each backend host', functi
         ->and(trim($breadcrumb?->querySelector('[aria-current="page"]')?->textContent ?? ''))->toBe('后台首页')
         ->and($html->querySelector('a[href="#backend-content"]'))->not->toBeNull()
         ->and($html->querySelector('main#backend-content h1')?->textContent)->toBe('后台首页')
-        ->and(trim($html->querySelector('#backend-account p')?->textContent ?? ''))->toBe($user->username)
+        ->and(trim($html->querySelector('#backend-account .backend-account-details strong')?->textContent ?? ''))->toBe($user->username)
         ->and($html->querySelector('#backend-account form[method="POST"][action="/logout"] input[name="_token"]'))->not->toBeNull();
 })->with([
     'shop' => [SiteProfile::ShopDev, 'shop.laravel.backend', '店铺后台'],
