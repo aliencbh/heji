@@ -5,7 +5,9 @@ import PasskeyVerify from '@/components/passkey-verify';
 
 type Factor = 'fingerprint' | 'face';
 
-const routePair = (factor: Factor): {
+const routePair = (
+    factor: Factor,
+): {
     options: UrlMethodPair;
     submit: UrlMethodPair;
 } => ({
