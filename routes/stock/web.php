@@ -15,4 +15,5 @@ Route::domain('stock.laravel.backend')
     ->middleware([EnsureStockProfile::class, 'auth', 'verified', 'can:stock.admin', 'cache.headers:private;no_store'])
     ->group(function (): void {
         Route::view('/', 'stock::backend.home')->name('home');
+        require __DIR__.'/../common/backend-categories.php';
     });

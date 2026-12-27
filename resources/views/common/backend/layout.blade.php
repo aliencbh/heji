@@ -1,5 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
+    @php($categoryIndex = \Illuminate\Support\Str::beforeLast($homeRoute, '.').'.categories.index')
+    @php($inCategories = request()->routeIs(\Illuminate\Support\Str::beforeLast($categoryIndex, '.').'.*'))
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -35,6 +37,13 @@
                                     当前账号
                                 </a>
                             </li>
+                            <li>
+                                <a href="{{ route($categoryIndex, absolute: false) }}"
+                                   @if ($inCategories) aria-current="{{ request()->routeIs($categoryIndex) ? 'page' : 'location' }}" @endif
+                                   class="flex min-h-11 items-center rounded-md px-3 hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current]:bg-sidebar-accent aria-[current]:font-semibold">
+                                    分类管理
+                                </a>
+                            </li>
                         </ul>
                     </details>
                 </nav>
@@ -44,8 +53,18 @@
                 <nav aria-label="面包屑导航" class="border-b border-border bg-card px-4 py-4 text-sm sm:px-8">
                     <ol role="list" class="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <li>
-                            <span class="text-muted-foreground">{{ $siteName }}</span>
+                            @if ($inCategories)
+                                <a href="{{ route($homeRoute, absolute: false) }}" class="text-muted-foreground hover:underline">{{ $siteName }}</a>
+                            @else
+                                <span class="text-muted-foreground">{{ $siteName }}</span>
+                            @endif
                         </li>
+                        @if ($inCategories && !request()->routeIs($categoryIndex))
+                            <li class="flex items-center gap-3">
+                                <span aria-hidden="true" class="text-muted-foreground">/</span>
+                                <a href="{{ route($categoryIndex, absolute: false) }}" class="text-muted-foreground hover:underline">分类管理</a>
+                            </li>
+                        @endif
                         <li class="flex items-center gap-3 font-medium">
                             <span aria-hidden="true" class="text-muted-foreground">/</span>
                             <span aria-current="page">@yield('page-title')</span>
@@ -58,5 +77,6 @@
                 </main>
             </div>
         </div>
+        @stack('scripts')
     </body>
 </html>

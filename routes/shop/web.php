@@ -15,4 +15,5 @@ Route::domain('shop.laravel.backend')
     ->middleware([EnsureShopProfile::class, 'auth', 'verified', 'can:shop.admin', 'cache.headers:private;no_store'])
     ->group(function (): void {
         Route::view('/', 'shop::backend.home')->name('home');
+        require __DIR__.'/../common/backend-categories.php';
     });
