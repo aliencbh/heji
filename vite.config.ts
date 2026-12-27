@@ -7,15 +7,25 @@ import { bunny } from 'laravel-vite-plugin/fonts';
 import { loadEnv } from 'vite';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
-export default defineConfig(({ mode }) => {
-    const env = loadEnv(mode, process.cwd(), '');
-    let devUrl: URL | null = null;
+const resolveDevUrl = (value: string | undefined) => {
+    if (!value) {
+        return null;
+    }
 
     try {
-        devUrl = new URL(env.VITE_DEV_SERVER_ORIGIN || env.APP_URL);
+        const url = new URL(value);
+        if (url.hostname.endsWith('.frontend')) {
+            url.hostname = url.hostname.replace(/\.frontend$/, '.backend');
+        }
+        return url;
     } catch {
-        devUrl = null;
+        return null;
     }
+};
+
+export default defineConfig(({ mode }) => {
+    const env = loadEnv(mode, process.cwd(), '');
+    const devUrl = resolveDevUrl(env.VITE_DEV_SERVER_ORIGIN || env.APP_URL);
 
     return {
         plugins: lazyPlugins(() => [
