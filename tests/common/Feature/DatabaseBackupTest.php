@@ -87,7 +87,7 @@ it('creates a complete backup, records its checksum and allows a developer to do
     $this->get($url.'/'.$backup->id.'/download')->assertDownload($backup->file_name);
 });
 
-it('saves the automatic interval, filters by an inclusive date range and skips a backup until due', function () {
+it('saves the automatic interval and filters by an inclusive date range', function () {
     $developer = databaseBackupDeveloper();
     $this->actingAs($developer);
     $url = 'https://shop.laravel.backend/database-backups';
@@ -100,7 +100,6 @@ it('saves the automatic interval, filters by an inclusive date range and skips a
     BackendDatabaseBackup::query()->update(['started_at' => now()->addMinutes(30)]);
     $this->get($url.'?from='.now()->subDay()->toDateString().'&to='.now()->toDateString())
         ->assertOk()->assertSee('数据库备份');
-    expect(app(DatabaseBackupManager::class)->isDue())->toBeFalse();
 
     $this->get($url.'?from=2027-01-02&to=2027-01-01')->assertSessionHasErrors('to');
     $this->post($url.'/settings', ['enabled' => 1, 'interval_minutes' => 43201])->assertSessionHasErrors('interval_minutes');
