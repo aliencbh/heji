@@ -135,7 +135,7 @@ function render({
         context.storage.set('heji.backend.color', storedColor);
     }
     if (storedSidebar) {
-        context.storage.set('heji.backend.sidebar.v8.released', 'true');
+        context.storage.set('heji.backend.sidebar.v8.released2', 'true');
         context.storage.set('heji.backend.sidebar.v8.initialized', 'true');
         context.storage.set('heji.backend.sidebar.v8', storedSidebar);
         context.storage.set('heji.backend.sidebar.v8.clicked', 'true');

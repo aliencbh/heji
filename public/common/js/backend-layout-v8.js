@@ -2,7 +2,7 @@
     const sidebarStateKey = 'heji.backend.sidebar.v8';
     const sidebarInteractionKey = 'heji.backend.sidebar.v8.clicked';
     const sidebarBuildKey = 'heji.backend.sidebar.v8.initialized';
-    const releaseKey = 'heji.backend.sidebar.v8.released';
+    const releaseKey = 'heji.backend.sidebar.v8.released2';
     const themeOptions = [
         ['Crimson', '#DC143C'],
         ['Scarlet', '#FF2400'],
@@ -188,6 +188,9 @@
             window.localStorage.removeItem(
                 'heji.backend.sidebar.v7.initialized',
             );
+            window.localStorage.removeItem(sidebarStateKey);
+            window.localStorage.removeItem(sidebarInteractionKey);
+            window.localStorage.removeItem(sidebarBuildKey);
             window.localStorage.setItem(releaseKey, 'true');
         }
         const isInitialized =
