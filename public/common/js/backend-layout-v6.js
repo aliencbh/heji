@@ -176,6 +176,7 @@
 
     let collapsed = true;
     let sidebarChangedByUser = false;
+    let hasSidebarInteraction = false;
     let locale = 'zh-CN';
     let selectedColor = null;
 
@@ -184,7 +185,7 @@
             window.sessionStorage.getItem(sidebarBuildKey) === 'true';
         const storedSidebarState =
             window.sessionStorage.getItem(sidebarStateKey);
-        const hasSidebarInteraction =
+        hasSidebarInteraction =
             window.sessionStorage.getItem(sidebarInteractionKey) === 'true';
         if (
             isInitialized &&
@@ -195,6 +196,9 @@
             collapsed = storedSidebarState === 'collapsed';
         }
         window.sessionStorage.setItem(sidebarBuildKey, 'true');
+        if (hasSidebarInteraction) {
+            shell.dataset.sidebarUserClicked = 'true';
+        }
         locale =
             window.localStorage.getItem('heji.backend.locale') === 'en'
                 ? 'en'
@@ -379,6 +383,7 @@
             setMobileState(shell.dataset.mobileOpen !== 'true');
         } else {
             sidebarChangedByUser = true;
+            shell.dataset.sidebarUserClicked = 'true';
             setDesktopState(!collapsed);
         }
     });

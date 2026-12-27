@@ -297,6 +297,58 @@
         grid-template-columns: 4.75rem minmax(0, 1fr);
     }
 
+    @media (min-width: 768px) {
+        .backend-shell:not([data-sidebar-user-clicked='true']) {
+            grid-template-columns: 4.75rem minmax(0, 1fr);
+        }
+
+        .backend-shell:not([data-sidebar-user-clicked='true'])
+            .backend-sidebar-header {
+            justify-content: center;
+            padding-inline: 0.75rem;
+        }
+
+        .backend-shell:not([data-sidebar-user-clicked='true']) .backend-brand,
+        .backend-shell:not([data-sidebar-user-clicked='true'])
+            .backend-sidebar-label {
+            display: none;
+        }
+
+        .backend-shell:not([data-sidebar-user-clicked='true'])
+            .backend-nav-group-toggle {
+            justify-content: center;
+            padding-inline: 0.5rem;
+        }
+
+        .backend-shell:not([data-sidebar-user-clicked='true'])
+            .backend-nav-chevron {
+            display: none;
+        }
+
+        .backend-shell:not([data-sidebar-user-clicked='true'])
+            .backend-sidebar-toggle {
+            transform: rotate(180deg);
+        }
+
+        .backend-shell:not([data-sidebar-user-clicked='true'])
+            .backend-nav-link {
+            justify-content: center;
+            padding-inline: 0.5rem;
+        }
+
+        .backend-shell:not([data-sidebar-user-clicked='true'])
+            .backend-sidebar-account {
+            justify-content: center;
+            width: 4.75rem;
+            padding-inline: 0.5rem;
+        }
+
+        .backend-shell:not([data-sidebar-user-clicked='true'])
+            .backend-account-logout {
+            display: none;
+        }
+    }
+
     .backend-sidebar {
         position: relative;
         z-index: 40;
