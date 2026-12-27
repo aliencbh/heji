@@ -85,7 +85,7 @@ it('records creation, prior values and deletion with the authenticated operator 
 it('audits raw and bulk writes transactionally, omits credentials and installs same-name partitions', function () {
     $sources = app(DatabaseAudit::class)->sources();
     expect($sources)->toBe([
-        'backend_categories', 'backend_error_logs', 'backend_roles', 'cache', 'cache_locks', 'failed_jobs', 'job_batches',
+        'backend_categories', 'backend_error_logs', 'backend_roles', 'backend_test_logs', 'cache', 'cache_locks', 'failed_jobs', 'job_batches',
         'jobs', 'migrations', 'passkeys', 'password_reset_tokens', 'sessions', 'users',
     ]);
 
@@ -193,6 +193,8 @@ it('can reverse and reapply the audit migration without changing source rows', f
     $category = BackendCategory::query()->create(['name' => '保留', 'active' => true]);
     $migration = require database_path('common/migrations/2026_12_27_000003_create_database_audit.php');
     $errorLogs = require database_path('common/migrations/2026_12_27_000004_create_backend_error_logs.php');
+    $testLogs = require database_path('common/migrations/2026_12_27_000005_create_backend_test_logs.php');
+    $testLogs->down();
     $errorLogs->down();
     $migration->down();
     expect(Schema::hasTable('heji_database_audit'))->toBeFalse()

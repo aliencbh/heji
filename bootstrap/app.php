@@ -3,6 +3,7 @@
 use App\common\Console\Commands\ClearSiteAccountsCommand;
 use App\common\Console\Commands\CreateSiteAdminCommand;
 use App\common\Console\Commands\GrantSiteDeveloperCommand;
+use App\common\Console\Commands\ImportTestLogsCommand;
 use App\common\Foundation\SiteApplication;
 use App\common\Http\Middleware\EnsureTrustedSiteHost;
 use App\common\Http\Middleware\IdentifyDatabaseAuditActor;
@@ -28,7 +29,7 @@ return SiteApplication::configure(basePath: dirname(__DIR__))
             require __DIR__.'/../routes/common/internal-container-errors.php';
         },
     )
-    ->withCommands([CreateSiteAdminCommand::class, ClearSiteAccountsCommand::class, GrantSiteDeveloperCommand::class])
+    ->withCommands([CreateSiteAdminCommand::class, ClearSiteAccountsCommand::class, GrantSiteDeveloperCommand::class, ImportTestLogsCommand::class])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(EnsureTrustedSiteHost::class);
         $middleware->append(SecureResponseHeaders::class);
