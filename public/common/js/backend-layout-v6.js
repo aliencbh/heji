@@ -379,6 +379,12 @@
     };
 
     sidebarToggle.addEventListener('click', () => {
+        if (
+            shell.dataset.sidebarInlineBound === 'true' &&
+            !mobileQuery.matches
+        ) {
+            return;
+        }
         if (mobileQuery.matches) {
             setMobileState(shell.dataset.mobileOpen !== 'true');
         } else {

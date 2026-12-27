@@ -264,6 +264,64 @@
         </div>
 
         @stack('scripts')
+        <script>
+            (() => {
+                const shell = document.getElementById('backend-shell');
+                const toggle = document.getElementById('backend-sidebar-toggle');
+                const storageKey = 'heji.backend.sidebar.v6';
+                const interactionKey = 'heji.backend.sidebar.v6.clicked';
+
+                if (!shell || !toggle) {
+                    return;
+                }
+
+                shell.dataset.sidebarInlineBound = 'true';
+                const mobileQuery = window.matchMedia('(max-width: 767px)');
+                let collapsed = true;
+                let clicked = false;
+
+                try {
+                    clicked = window.sessionStorage.getItem(interactionKey) === 'true';
+                    const storedState = window.sessionStorage.getItem(storageKey);
+                    if (clicked && (storedState === 'collapsed' || storedState === 'expanded')) {
+                        collapsed = storedState === 'collapsed';
+                    }
+                } catch (error) {
+                    clicked = false;
+                    collapsed = true;
+                }
+
+                const apply = () => {
+                    if (mobileQuery.matches) {
+                        shell.dataset.sidebarCollapsed = 'false';
+                        return;
+                    }
+
+                    shell.dataset.sidebarUserClicked = clicked ? 'true' : 'false';
+                    shell.dataset.sidebarCollapsed = collapsed ? 'true' : 'false';
+                };
+
+                toggle.addEventListener('click', () => {
+                    if (mobileQuery.matches) {
+                        return;
+                    }
+
+                    clicked = true;
+                    collapsed = !collapsed;
+                    shell.dataset.sidebarUserClicked = 'true';
+                    shell.dataset.sidebarCollapsed = collapsed ? 'true' : 'false';
+
+                    try {
+                        window.sessionStorage.setItem(interactionKey, 'true');
+                        window.sessionStorage.setItem(storageKey, collapsed ? 'collapsed' : 'expanded');
+                    } catch (error) {
+                        // Session storage can be unavailable in privacy-restricted browsers.
+                    }
+                });
+
+                apply();
+            })();
+        </script>
         <script src="{{ asset('common/js/backend-layout-v6.js') }}" defer></script>
     </body>
 </html>
