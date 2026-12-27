@@ -55,8 +55,16 @@ final class DatabaseBackupManager
         }
 
         $last = BackendDatabaseBackup::query()->latest('started_at')->first();
+        if ($last === null) {
+            return true;
+        }
 
-        return $last === null || $last->started_at->addMinutes($settings->interval_minutes)->lte(now());
+        $now = now();
+        if ($last->started_at->isFuture()) {
+            return false;
+        }
+
+        return $last->started_at->diffInMinutes($now) >= $settings->interval_minutes;
     }
 
     /** @throws DatabaseBackupException */
