@@ -6,6 +6,7 @@ use App\common\Foundation\SiteApplication;
 use App\common\Http\Middleware\EnsureTrustedSiteHost;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecureResponseHeaders;
 use App\recipe\Http\Middleware\EnsureRecipeProfile;
 use App\shop\Http\Middleware\EnsureShopProfile;
 use App\stock\Http\Middleware\EnsureStockProfile;
@@ -25,6 +26,7 @@ return SiteApplication::configure(basePath: dirname(__DIR__))
     ->withCommands([CreateSiteAdminCommand::class, ClearSiteAccountsCommand::class])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(EnsureTrustedSiteHost::class);
+        $middleware->append(SecureResponseHeaders::class);
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
         $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureShopProfile::class);
         $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureStockProfile::class);
