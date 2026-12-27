@@ -27,6 +27,8 @@ it('renders the shared navigation and current page on each backend host', functi
         ->and($html->querySelector('#backend-layout-action[aria-expanded="false"][aria-label="选择颜色"]'))->not->toBeNull()
         ->and($html->querySelector('#backend-theme-palette[hidden]'))->not->toBeNull()
         ->and($html->querySelector('#backend-translation-action[aria-label="切换英文"] svg circle'))->not->toBeNull()
+        ->and($menu?->querySelector('[data-sidebar-group="workspace"] .backend-nav-group-icon'))->not->toBeNull()
+        ->and($menu?->querySelector('[data-sidebar-group="developer"] .backend-nav-group-icon'))->not->toBeNull()
         ->and(trim($html->querySelector('#backend-layout-action [data-i18n-zh="切换布局"]')?->textContent ?? ''))->toBe('切换布局')
         ->and($menu?->querySelector('a[aria-current="page"]')?->getAttribute('href'))->toBe('/')
         ->and($menu?->querySelector('a[href="/#backend-account"]'))->toBeNull()

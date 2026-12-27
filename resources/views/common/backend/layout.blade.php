@@ -70,7 +70,10 @@
                 <div class="backend-sidebar-scroll">
                     <nav aria-label="后台导航" class="backend-navigation">
                         <button type="button" class="backend-nav-group-toggle" data-sidebar-group="workspace" data-sidebar-group-target="backend-nav-workspace" aria-controls="backend-nav-workspace" aria-expanded="true">
-                            <span class="backend-sidebar-label" data-i18n-zh="工作台" data-i18n-en="Workspace">工作台</span>
+                            <span class="backend-nav-group-label">
+                                <svg class="backend-nav-group-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
+                                <span class="backend-sidebar-label" data-i18n-zh="工作台" data-i18n-en="Workspace">工作台</span>
+                            </span>
                             <svg class="backend-nav-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"></path></svg>
                         </button>
                         <div id="backend-nav-workspace" class="backend-nav-group-content">
@@ -102,7 +105,10 @@
 
                         @can($module.'.developer')
                             <button type="button" class="backend-nav-group-toggle" data-sidebar-group="developer" data-sidebar-group-target="backend-nav-developer" aria-controls="backend-nav-developer" aria-expanded="true">
-                                <span class="backend-sidebar-label" data-i18n-zh="开发者" data-i18n-en="Developer">开发者</span>
+                                <span class="backend-nav-group-label">
+                                    <svg class="backend-nav-group-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"></path></svg>
+                                    <span class="backend-sidebar-label" data-i18n-zh="开发者" data-i18n-en="Developer">开发者</span>
+                                </span>
                                 <svg class="backend-nav-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"></path></svg>
                             </button>
                             <div id="backend-nav-developer" class="backend-nav-group-content">
