@@ -18,10 +18,12 @@ it('renders the shared navigation and current page on each backend host', functi
     $response->assertOk()->assertHeaderContains('Cache-Control', 'no-store');
 
     $html = HTMLDocument::createFromString($response->getContent() ?: '', overrideEncoding: 'UTF-8');
-    $menu = $html->querySelector('nav[aria-label="后台导航"] details[open]');
+    $menu = $html->querySelector('nav[aria-label="后台导航"]');
     $breadcrumb = $html->querySelector('nav[aria-label="面包屑导航"] ol');
 
-    expect(trim($menu?->querySelector('summary')?->textContent ?? ''))->toBe('工作台')
+    expect($html->querySelector('#backend-shell[data-sidebar-collapsed="false"]'))->not->toBeNull()
+        ->and($html->querySelector('#backend-sidebar-toggle[aria-controls="backend-sidebar"]'))->not->toBeNull()
+        ->and($html->querySelector('#backend-sidebar-open[aria-controls="backend-sidebar"]'))->not->toBeNull()
         ->and($menu?->querySelector('a[aria-current="page"]')?->getAttribute('href'))->toBe('/')
         ->and(trim($menu?->querySelector('a[href="/#backend-account"]')?->textContent ?? ''))->toBe('当前账号')
         ->and(trim($breadcrumb?->querySelector('li span')?->textContent ?? ''))->toBe($siteName)
