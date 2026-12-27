@@ -21,4 +21,5 @@ Route::domain('shop.laravel.backend')
         (require __DIR__.'/../common/backend-error-logs.php')('shop');
         (require __DIR__.'/../common/backend-test-logs.php')('shop');
         (require __DIR__.'/../common/backend-database-backups.php')('shop');
+        (require __DIR__.'/../common/backend-server-status.php')('shop');
     });

@@ -14,4 +14,5 @@ Route::domain('recipe.laravel.backend')
         (require __DIR__.'/../common/backend-error-logs.php')('recipe');
         (require __DIR__.'/../common/backend-test-logs.php')('recipe');
         (require __DIR__.'/../common/backend-database-backups.php')('recipe');
+        (require __DIR__.'/../common/backend-server-status.php')('recipe');
     });
