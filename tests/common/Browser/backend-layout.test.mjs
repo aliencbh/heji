@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
 const source = readFileSync(
-    new URL('../../../public/common/js/backend-layout.js', import.meta.url),
+    new URL('../../../public/common/js/backend-layout-v3.js', import.meta.url),
     'utf8',
 );
 
@@ -121,7 +121,7 @@ function render({
         context.storage.set('heji.backend.color', storedColor);
     }
     if (storedSidebar) {
-        context.storage.set('heji.backend.sidebar.v2', storedSidebar);
+        context.storage.set('heji.backend.sidebar.v3', storedSidebar);
     }
 
     const elements = new Map([
@@ -238,20 +238,20 @@ test('collapses and expands the desktop sidebar and persists the state', () => {
 
     assert.equal(view.shell.dataset.sidebarCollapsed, 'true');
     assert.equal(
-        view.context.storage.get('heji.backend.sidebar.v2'),
+        view.context.storage.get('heji.backend.sidebar.v3'),
         undefined,
     );
     view.sidebarToggle.dispatchEvent(new Event('click'));
     assert.equal(view.shell.dataset.sidebarCollapsed, 'false');
     assert.equal(
-        view.context.storage.get('heji.backend.sidebar.v2'),
+        view.context.storage.get('heji.backend.sidebar.v3'),
         'expanded',
     );
 
     view.sidebarToggle.dispatchEvent(new Event('click'));
     assert.equal(view.shell.dataset.sidebarCollapsed, 'true');
     assert.equal(
-        view.context.storage.get('heji.backend.sidebar.v2'),
+        view.context.storage.get('heji.backend.sidebar.v3'),
         'collapsed',
     );
 });
@@ -261,7 +261,7 @@ test('restores the sidebar state after a saved user choice', () => {
 
     assert.equal(view.shell.dataset.sidebarCollapsed, 'false');
     assert.equal(
-        view.context.storage.get('heji.backend.sidebar.v2'),
+        view.context.storage.get('heji.backend.sidebar.v3'),
         'expanded',
     );
 });
