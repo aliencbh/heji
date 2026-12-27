@@ -11,7 +11,7 @@
             <section class="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 text-card-foreground sm:flex-row sm:items-center sm:justify-between sm:p-8">
                 <div class="min-w-0">
                     <h1 class="text-2xl font-semibold tracking-tight">店铺后台</h1>
-                    <p class="mt-2 break-words text-sm text-muted-foreground">已登录为 {{ auth()->user()?->name }}</p>
+                    <p class="mt-2 break-words text-sm text-muted-foreground">已登录账号 {{ auth()->user()?->username }}</p>
                 </div>
 
                 <form method="POST" action="{{ route('logout', absolute: false) }}" class="shrink-0">

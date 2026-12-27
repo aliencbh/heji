@@ -28,21 +28,22 @@ final class CreateSiteAdminCommand extends Command
                 return self::FAILURE;
             }
 
-            $name = $this->ask('Name');
+            $username = $this->ask('Account');
             $email = $this->ask('Email');
             $password = $this->secret('Password (at least 16 characters)', false);
             $confirmation = $this->secret('Confirm password', false);
 
-            if (! is_string($name) || ! is_string($email) || ! is_string($password) || ! is_string($confirmation)) {
+            if (! is_string($username) || ! is_string($email)
+                || ! is_string($password) || ! is_string($confirmation)) {
                 $this->error('Invalid or incomplete input.');
 
                 return self::FAILURE;
             }
 
-            $creator->create($name, $email, $password, $confirmation);
+            $creator->create($username, $email, $password, $confirmation);
         } catch (Throwable) {
             // Do not print SQL, validation input, password hashes or stack traces.
-            $this->error('Administrator creation failed. Check the selected site, unique email and password requirements.');
+            $this->error('Administrator creation failed. Check the selected site, account, email and password requirements.');
 
             return self::FAILURE;
         }

@@ -14,5 +14,6 @@ test('the initial users migration contains all user security fields', function (
         expect(Schema::hasColumn('users', $column))->toBeTrue();
     }
 
+    expect(Schema::hasColumn('users', 'name'))->toBeFalse();
     expect(Schema::hasColumn('users', 'current_team_id'))->toBeFalse();
 });

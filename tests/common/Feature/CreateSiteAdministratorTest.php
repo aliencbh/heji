@@ -20,10 +20,9 @@ beforeEach(function () {
 
 it('creates a new administrator with a hashed password but no verified email', function () {
     $password = 'Fixture-Strong-1234!';
-    $user = app(CreateSiteAdministrator::class)->create(' Administrator ', 'ADMIN@example.test', $password, $password)->refresh();
+    $user = app(CreateSiteAdministrator::class)->create('Admin_User', 'ADMIN@example.test', $password, $password)->refresh();
 
-    expect($user->name)->toBe('Administrator')
-        ->and($user->username)->toBe('admin')
+    expect($user->username)->toBe('admin_user')
         ->and($user->email)->toBe('admin@example.test')
         ->and($user->is_site_admin)->toBeTrue()
         ->and($user->email_verified_at)->toBeNull()
@@ -36,17 +35,18 @@ it('creates a new administrator with a hashed password but no verified email', f
     expect(Gate::forUser($user)->allows('shop.admin'))->toBeTrue();
 });
 
-it('rejects invalid or weak administrator credentials without writing users', function (string $name, string $email, string $password, string $confirmation) {
+it('rejects invalid or weak administrator credentials without writing users', function (string $username, string $email, string $password, string $confirmation) {
     $before = User::count();
-    expect(fn () => app(CreateSiteAdministrator::class)->create($name, $email, $password, $confirmation))
+    expect(fn () => app(CreateSiteAdministrator::class)->create($username, $email, $password, $confirmation))
         ->toThrow(ValidationException::class);
     expect(User::count())->toBe($before);
 })->with([
-    'blank name' => ['', 'admin@example.test', 'Fixture-Strong-1234!', 'Fixture-Strong-1234!'],
-    'invalid email' => ['Admin', 'invalid', 'Fixture-Strong-1234!', 'Fixture-Strong-1234!'],
-    'weak password' => ['Admin', 'admin@example.test', 'weak', 'weak'],
-    'confirmation' => ['Admin', 'admin@example.test', 'Fixture-Strong-1234!', 'different'],
-    'oversize bytes' => ['Admin', 'admin@example.test', str_repeat('é', 37), str_repeat('é', 37)],
+    'blank account' => ['', 'admin@example.test', 'Fixture-Strong-1234!', 'Fixture-Strong-1234!'],
+    'invalid account' => ['invalid account', 'admin@example.test', 'Fixture-Strong-1234!', 'Fixture-Strong-1234!'],
+    'invalid email' => ['admin', 'invalid', 'Fixture-Strong-1234!', 'Fixture-Strong-1234!'],
+    'weak password' => ['admin', 'admin@example.test', 'weak', 'weak'],
+    'confirmation' => ['admin', 'admin@example.test', 'Fixture-Strong-1234!', 'different'],
+    'oversize bytes' => ['admin', 'admin@example.test', str_repeat('é', 37), str_repeat('é', 37)],
 ]);
 
 it('rejects a compromised administrator password', function () {
@@ -54,7 +54,7 @@ it('rejects a compromised administrator password', function () {
     $verifier->shouldReceive('verify')->once()->andReturnFalse();
     $this->app->instance(UncompromisedVerifier::class, $verifier);
     $password = 'Fixture-Strong-1234!';
-    expect(fn () => app(CreateSiteAdministrator::class)->create('Admin', 'admin@example.test', $password, $password))
+    expect(fn () => app(CreateSiteAdministrator::class)->create('admin', 'admin@example.test', $password, $password))
         ->toThrow(ValidationException::class);
     expect(User::where('email', 'admin@example.test')->exists())->toBeFalse();
 });
@@ -64,7 +64,7 @@ it('rejects direct service creation when a site profile is forged without a sele
     $before = User::count();
     $password = 'Fixture-Strong-1234!';
 
-    expect(fn () => app(CreateSiteAdministrator::class)->create('Admin', 'admin@example.test', $password, $password))
+    expect(fn () => app(CreateSiteAdministrator::class)->create('admin', 'admin@example.test', $password, $password))
         ->toThrow(RuntimeException::class, 'An explicit site profile is required.');
     expect(User::count())->toBe($before);
 });
@@ -72,7 +72,7 @@ it('rejects direct service creation when a site profile is forged without a sele
 it('never promotes an existing account even when email case differs', function () {
     $user = User::factory()->create(['email' => 'Existing@example.test'])->refresh();
     $password = 'Fixture-Strong-1234!';
-    expect(fn () => app(CreateSiteAdministrator::class)->create('Admin', 'existing@example.test', $password, $password))
+    expect(fn () => app(CreateSiteAdministrator::class)->create('admin', 'existing@example.test', $password, $password))
         ->toThrow(ValidationException::class);
     expect($user->fresh()->is_site_admin)->toBeFalse();
 });
@@ -90,7 +90,7 @@ it('registers the command and rejects noninteractive execution', function () {
 
 it('refuses an interactive command without a real selected profile', function () {
     $this->artisan('heji:admin:create')
-        ->expectsOutput('Administrator creation failed. Check the selected site, unique email and password requirements.')
+        ->expectsOutput('Administrator creation failed. Check the selected site, account, email and password requirements.')
         ->assertFailed();
 });
 
@@ -108,11 +108,11 @@ it('does not create an administrator when the operator cancels', function () {
 it('passes the confirmed interactive credentials to the creator without printing them', function () {
     $creator = Mockery::mock(CreateSiteAdministrator::class);
     $creator->shouldReceive('assertTarget')->once()->andReturn(SiteProfile::ShopDev);
-    $creator->shouldReceive('create')->once()->with('Admin', 'admin@example.test', 'Fixture-Strong-1234!', 'Fixture-Strong-1234!')->andReturn(new User);
+    $creator->shouldReceive('create')->once()->with('admin', 'admin@example.test', 'Fixture-Strong-1234!', 'Fixture-Strong-1234!')->andReturn(new User);
     $this->app->instance(CreateSiteAdministrator::class, $creator);
     $this->artisan('heji:admin:create')
         ->expectsConfirmation('Create an administrator for shop.dev?', 'yes')
-        ->expectsQuestion('Name', 'Admin')
+        ->expectsQuestion('Account', 'admin')
         ->expectsQuestion('Email', 'admin@example.test')
         ->expectsQuestion('Password (at least 16 characters)', 'Fixture-Strong-1234!')
         ->expectsQuestion('Confirm password', 'Fixture-Strong-1234!')

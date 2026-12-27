@@ -7,7 +7,6 @@ test('email changes require both biometric verifications', function () {
 
     $this->actingAs($user)
         ->patch(route('profile.update'), [
-            'name' => $user->name,
             'email' => 'new-email@example.com',
             'phone' => $user->phone,
         ])
@@ -22,7 +21,6 @@ test('phone changes require both biometric verifications', function () {
 
     $this->actingAs($user)
         ->patch(route('profile.update'), [
-            'name' => $user->name,
             'email' => $user->email,
             'phone' => '12025550101',
         ])
@@ -47,7 +45,6 @@ test('recent distinct biometric verifications authorize contact changes once', f
             ],
         ])
         ->patch(route('profile.update'), [
-            'name' => $user->name,
             'email' => 'new-email@example.com',
             'phone' => '12025550101',
         ])
@@ -65,7 +62,6 @@ test('phone numbers accept only ten or eleven digits', function () {
     $this->actingAs($user)
         ->from(route('profile.edit'))
         ->patch(route('profile.update'), [
-            'name' => $user->name,
             'email' => $user->email,
             'phone' => '1202-555-0101',
         ])
@@ -85,7 +81,6 @@ test('phone numbers accept only ten or eleven digits', function () {
     $this->actingAs($user)
         ->withSession(['profile.biometric' => $verification])
         ->patch(route('profile.update'), [
-            'name' => $user->name,
             'email' => $user->email,
             'phone' => '12025550101',
         ])
@@ -108,27 +103,11 @@ test('stale or repeated biometric verification cannot authorize a contact change
             ],
         ])
         ->patch(route('profile.update'), [
-            'name' => $user->name,
             'email' => 'new-email@example.com',
             'phone' => $user->phone,
         ])
         ->assertSessionHasErrors('biometric')
         ->assertRedirect(route('profile.edit'));
-});
-
-test('name changes do not require biometric verification', function () {
-    $user = User::factory()->create();
-
-    $this->actingAs($user)
-        ->patch(route('profile.update'), [
-            'name' => 'Updated Name',
-            'email' => $user->email,
-            'phone' => $user->phone,
-        ])
-        ->assertSessionHasNoErrors()
-        ->assertRedirect(route('profile.edit'));
-
-    expect($user->refresh()->name)->toBe('Updated Name');
 });
 
 test('biometric verification options require authentication', function () {

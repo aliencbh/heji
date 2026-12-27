@@ -14,7 +14,7 @@ beforeEach(function () {
 
 it('lets verified stock administrators sign in and return to the backend home', function (SiteProfile $profile) {
     config(['heji.profile' => $profile->value]);
-    $user = User::factory()->create(['name' => '库存管理员 <Ops>']);
+    $user = User::factory()->create();
     $user->forceFill(['is_site_admin' => true])->save();
 
     $this->get('https://stock.laravel.backend/')
@@ -31,7 +31,7 @@ it('lets verified stock administrators sign in and return to the backend home', 
         ->assertViewIs('stock::backend.home')
         ->assertHeaderContains('Cache-Control', 'no-store')
         ->assertSee('库存后台')
-        ->assertSee($user->name)
+        ->assertSee($user->username)
         ->assertSee('name="_token"', false);
 })->with([
     'production' => [SiteProfile::Stock],

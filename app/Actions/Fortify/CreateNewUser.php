@@ -33,7 +33,6 @@ class CreateNewUser implements CreatesNewUsers
         ])->validate();
 
         return User::create([
-            'name' => $validated['name'],
             'username' => $validated['username'],
             'email' => $validated['email'],
             'password' => $validated['password'],

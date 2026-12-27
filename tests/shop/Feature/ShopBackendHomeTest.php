@@ -14,7 +14,7 @@ beforeEach(function () {
 
 it('lets verified shop administrators sign in and return to the backend home', function (SiteProfile $profile) {
     config(['heji.profile' => $profile->value]);
-    $user = User::factory()->create(['name' => '管理员 <Ops>']);
+    $user = User::factory()->create();
     $user->forceFill(['is_site_admin' => true])->save();
 
     $this->get('https://shop.laravel.backend/')
@@ -32,8 +32,7 @@ it('lets verified shop administrators sign in and return to the backend home', f
         ->assertViewIs('shop::backend.home')
         ->assertHeaderContains('Cache-Control', 'no-store')
         ->assertSee('店铺后台')
-        ->assertSee($user->name)
-        ->assertDontSee($user->name, false)
+        ->assertSee($user->username)
         ->assertSee('name="_token"', false);
 
     $this->post('https://shop.laravel.backend/logout')->assertRedirect('https://shop.laravel.backend');

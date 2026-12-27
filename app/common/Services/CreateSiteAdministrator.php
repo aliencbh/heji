@@ -2,6 +2,7 @@
 
 namespace App\common\Services;
 
+use App\Concerns\ProfileValidationRules;
 use App\common\Foundation\SiteApplication;
 use App\common\Foundation\SiteProfile;
 use App\Models\User;
@@ -14,6 +15,8 @@ use RuntimeException;
 
 class CreateSiteAdministrator
 {
+    use ProfileValidationRules;
+
     public function assertTarget(): SiteProfile
     {
         $app = app();
@@ -36,7 +39,7 @@ class CreateSiteAdministrator
     }
 
     /** Create a new account only; never promote or overwrite an existing account. */
-    public function create(string $name, string $email, string $password, string $confirmation): User
+    public function create(string $username, string $email, string $password, string $confirmation): User
     {
         // The command performs this check before calling the service, but the
         // service must protect itself when another application path calls it.
@@ -45,16 +48,8 @@ class CreateSiteAdministrator
             $this->assertTarget();
         }
 
-        $name = trim($name);
+        $username = Str::lower(trim($username));
         $email = Str::lower(trim($email));
-        $username = Str::of(Str::before($email, '@'))
-            ->lower()
-            ->replaceMatches('/[^a-z0-9._-]+/', '_')
-            ->trim('._-')
-            ->substr(0, 64)
-            ->value();
-
-        $username = $username !== '' ? $username : 'user';
 
         // Bcrypt accepts at most 72 bytes, not 72 Unicode characters.
         if (strlen($password) > 72) {
@@ -62,19 +57,17 @@ class CreateSiteAdministrator
         }
 
         Validator::make([
-            'name' => $name,
             'username' => $username,
             'email' => $email,
             'password' => $password,
             'password_confirmation' => $confirmation,
         ], [
-            'name' => ['required', 'string', 'max:200'],
-            'username' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9][a-z0-9._-]{2,63}$/'],
+            'username' => $this->usernameRules(),
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'confirmed', Password::min(16)->mixedCase()->letters()->numbers()->symbols()->uncompromised()],
         ])->validate();
 
-        return DB::transaction(function () use ($name, $username, $email, $password): User {
+        return DB::transaction(function () use ($username, $email, $password): User {
             if (User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
                 throw ValidationException::withMessages(['email' => 'Account already exists.']);
             }
@@ -84,7 +77,6 @@ class CreateSiteAdministrator
             }
 
             $user = User::create([
-                'name' => $name,
                 'username' => $username,
                 'email' => $email,
                 'password' => $password,

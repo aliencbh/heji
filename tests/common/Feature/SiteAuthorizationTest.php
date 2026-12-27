@@ -84,7 +84,6 @@ it('prevents privilege escalation during public registration', function () {
     config(['heji.profile' => 'shop.dev']);
     $this->post(route('register.store'), [
         'username' => 'site_gate_fixture',
-        'name' => 'Ordinary User',
         'email' => 'site-gate-fixture@example.test',
         'password' => 'password',
         'password_confirmation' => 'password',
@@ -102,7 +101,6 @@ it('prevents privilege escalation during profile updates', function () {
 
     config(['heji.profile' => null]);
     $this->actingAs($user)->patch(route('profile.update'), [
-        'name' => 'Updated User',
         'email' => $user->email,
         'is_site_admin' => true,
     ])->assertSessionHasNoErrors()->assertRedirect();

@@ -29,7 +29,6 @@ test('email addresses cannot be used as login identifiers', function () {
 test('registration stores account and email in lowercase', function () {
     $this->post(route('register.store'), [
         'username' => 'Account_User',
-        'name' => 'Test User',
         'email' => 'Test@Example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
@@ -49,7 +48,6 @@ test('account and email uniqueness validation ignores case', function () {
 
     $this->post(route('register.store'), [
         'username' => 'Existing_Account',
-        'name' => 'Another User',
         'email' => 'Existing@Example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
@@ -62,7 +60,6 @@ test('the account identifier is immutable in profile updates', function () {
     $this->actingAs($user)
         ->patch(route('profile.update'), [
             'username' => 'changed_account',
-            'name' => 'Updated Name',
             'email' => $user->email,
         ])
         ->assertSessionHasNoErrors()
