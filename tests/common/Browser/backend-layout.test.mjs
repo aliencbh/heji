@@ -130,6 +130,7 @@ function render({
     }
     if (storedSidebar) {
         context.storage.set('heji.backend.sidebar.v5', storedSidebar);
+        context.storage.set('heji.backend.sidebar.v5.clicked', 'true');
     }
 
     const elements = new Map([

@@ -1,5 +1,6 @@
 (() => {
     const sidebarStateKey = 'heji.backend.sidebar.v5';
+    const sidebarInteractionKey = 'heji.backend.sidebar.v5.clicked';
     const themeOptions = [
         ['Crimson', '#DC143C'],
         ['Scarlet', '#FF2400'],
@@ -173,15 +174,19 @@
     }
 
     let collapsed = true;
+    let sidebarChangedByUser = false;
     let locale = 'zh-CN';
     let selectedColor = null;
 
     try {
         const storedSidebarState =
             window.sessionStorage.getItem(sidebarStateKey);
+        const hasSidebarInteraction =
+            window.sessionStorage.getItem(sidebarInteractionKey) === 'true';
         if (
-            storedSidebarState === 'collapsed' ||
-            storedSidebarState === 'expanded'
+            hasSidebarInteraction &&
+            (storedSidebarState === 'collapsed' ||
+                storedSidebarState === 'expanded')
         ) {
             collapsed = storedSidebarState === 'collapsed';
         }
@@ -235,6 +240,7 @@
                     sidebarStateKey,
                     isCollapsed ? 'collapsed' : 'expanded',
                 );
+                window.sessionStorage.setItem(sidebarInteractionKey, 'true');
             } catch (error) {
                 // Local storage can be unavailable in privacy-restricted browsers.
             }
@@ -367,6 +373,7 @@
         if (mobileQuery.matches) {
             setMobileState(shell.dataset.mobileOpen !== 'true');
         } else {
+            sidebarChangedByUser = true;
             setDesktopState(!collapsed);
         }
     });
@@ -433,5 +440,23 @@
     } else {
         setMobileState(false);
         setDesktopState(collapsed, false);
+    }
+
+    if (typeof MutationObserver === 'function') {
+        const sidebarStateGuard = new MutationObserver(() => {
+            if (
+                mobileQuery.matches ||
+                sidebarChangedByUser ||
+                shell.dataset.sidebarCollapsed === String(collapsed)
+            ) {
+                return;
+            }
+
+            setDesktopState(collapsed, false);
+        });
+        sidebarStateGuard.observe(shell, {
+            attributes: true,
+            attributeFilter: ['data-sidebar-collapsed'],
+        });
     }
 })();
