@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>@yield('page-title') · {{ $siteName }}</title>
+        @vite('resources/css/app.css')
+    </head>
+    <body class="min-h-screen bg-muted font-sans text-foreground antialiased">
+        <a href="#backend-content" class="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:m-2 focus:rounded-md focus:bg-card focus:px-4 focus:py-2">
+            跳至主要内容
+        </a>
+
+        <div class="mx-auto grid min-h-screen w-full max-w-7xl grid-rows-[auto_1fr] md:grid-cols-[15rem_minmax(0,1fr)] md:grid-rows-1">
+            <aside class="border-b border-sidebar-border bg-sidebar px-4 py-4 text-sidebar-foreground md:border-r md:border-b-0 md:py-8">
+                <p class="px-3 pb-3 text-lg font-semibold">{{ $siteName }}</p>
+
+                <nav aria-label="后台导航">
+                    <details open class="rounded-lg border border-sidebar-border">
+                        <summary class="min-h-11 cursor-pointer rounded-md px-3 py-3 text-sm font-medium hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                            工作台
+                        </summary>
+
+                        <ul role="list" class="mx-3 mb-2 space-y-1 border-l border-sidebar-border pl-2 text-sm">
+                            <li>
+                                <a href="{{ route($homeRoute, absolute: false) }}"
+                                   @if (request()->routeIs($homeRoute)) aria-current="page" @endif
+                                   class="flex min-h-11 items-center rounded-md px-3 hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold">
+                                    后台首页
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route($homeRoute, absolute: false) }}#backend-account"
+                                   class="flex min-h-11 items-center rounded-md px-3 hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                                    当前账号
+                                </a>
+                            </li>
+                        </ul>
+                    </details>
+                </nav>
+            </aside>
+
+            <div class="min-w-0">
+                <nav aria-label="面包屑导航" class="border-b border-border bg-card px-4 py-4 text-sm sm:px-8">
+                    <ol role="list" class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <li>
+                            <span class="text-muted-foreground">{{ $siteName }}</span>
+                        </li>
+                        <li class="flex items-center gap-3 font-medium">
+                            <span aria-hidden="true" class="text-muted-foreground">/</span>
+                            <span aria-current="page">@yield('page-title')</span>
+                        </li>
+                    </ol>
+                </nav>
+
+                <main id="backend-content" tabindex="-1" class="px-4 py-6 sm:px-8 sm:py-8">
+                    @yield('content')
+                </main>
+            </div>
+        </div>
+    </body>
+</html>

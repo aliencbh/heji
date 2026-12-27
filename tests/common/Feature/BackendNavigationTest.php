@@ -1,0 +1,37 @@
+<?php
+
+use App\common\Foundation\SiteProfile;
+use App\Models\User;
+use Dom\HTMLDocument;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+pest()->extend(TestCase::class)->use(RefreshDatabase::class);
+
+it('renders the shared navigation and current page on each backend host', function (SiteProfile $profile, string $host, string $siteName) {
+    config(['heji.profile' => $profile->value]);
+    $this->withoutVite();
+    $user = User::factory()->create();
+    $user->forceFill(['is_site_admin' => true])->save();
+
+    $response = $this->actingAs($user)->get('https://'.$host.'/');
+    $response->assertOk()->assertHeaderContains('Cache-Control', 'no-store');
+
+    $html = HTMLDocument::createFromString($response->getContent() ?: '', overrideEncoding: 'UTF-8');
+    $menu = $html->querySelector('nav[aria-label="后台导航"] details[open]');
+    $breadcrumb = $html->querySelector('nav[aria-label="面包屑导航"] ol');
+
+    expect(trim($menu?->querySelector('summary')?->textContent ?? ''))->toBe('工作台')
+        ->and($menu?->querySelector('a[aria-current="page"]')?->getAttribute('href'))->toBe('/')
+        ->and(trim($menu?->querySelector('a[href="/#backend-account"]')?->textContent ?? ''))->toBe('当前账号')
+        ->and(trim($breadcrumb?->querySelector('li span')?->textContent ?? ''))->toBe($siteName)
+        ->and(trim($breadcrumb?->querySelector('[aria-current="page"]')?->textContent ?? ''))->toBe('后台首页')
+        ->and($html->querySelector('a[href="#backend-content"]'))->not->toBeNull()
+        ->and($html->querySelector('main#backend-content h1')?->textContent)->toBe('后台首页')
+        ->and(trim($html->querySelector('#backend-account p')?->textContent ?? ''))->toBe($user->username)
+        ->and($html->querySelector('#backend-account form[method="POST"][action="/logout"] input[name="_token"]'))->not->toBeNull();
+})->with([
+    'shop' => [SiteProfile::ShopDev, 'shop.laravel.backend', '店铺后台'],
+    'stock' => [SiteProfile::StockDev, 'stock.laravel.backend', '库存后台'],
+    'recipe' => [SiteProfile::RecipeDev, 'recipe.laravel.backend', '食谱后台'],
+]);
