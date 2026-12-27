@@ -1,4 +1,5 @@
 (() => {
+    const sidebarStateKey = 'heji.backend.sidebar.v2';
     const themeOptions = [
         ['Crimson', '#DC143C'],
         ['Scarlet', '#FF2400'],
@@ -176,9 +177,7 @@
     let selectedColor = null;
 
     try {
-        const storedSidebarState = window.localStorage.getItem(
-            'heji.backend.sidebar',
-        );
+        const storedSidebarState = window.localStorage.getItem(sidebarStateKey);
         if (
             storedSidebarState === 'collapsed' ||
             storedSidebarState === 'expanded'
@@ -232,7 +231,7 @@
         if (persist) {
             try {
                 window.localStorage.setItem(
-                    'heji.backend.sidebar',
+                    sidebarStateKey,
                     isCollapsed ? 'collapsed' : 'expanded',
                 );
             } catch (error) {

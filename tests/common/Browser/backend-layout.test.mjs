@@ -121,7 +121,7 @@ function render({
         context.storage.set('heji.backend.color', storedColor);
     }
     if (storedSidebar) {
-        context.storage.set('heji.backend.sidebar', storedSidebar);
+        context.storage.set('heji.backend.sidebar.v2', storedSidebar);
     }
 
     const elements = new Map([
@@ -237,21 +237,33 @@ test('collapses and expands the desktop sidebar and persists the state', () => {
     const view = render();
 
     assert.equal(view.shell.dataset.sidebarCollapsed, 'true');
-    assert.equal(view.context.storage.get('heji.backend.sidebar'), undefined);
+    assert.equal(
+        view.context.storage.get('heji.backend.sidebar.v2'),
+        undefined,
+    );
     view.sidebarToggle.dispatchEvent(new Event('click'));
     assert.equal(view.shell.dataset.sidebarCollapsed, 'false');
-    assert.equal(view.context.storage.get('heji.backend.sidebar'), 'expanded');
+    assert.equal(
+        view.context.storage.get('heji.backend.sidebar.v2'),
+        'expanded',
+    );
 
     view.sidebarToggle.dispatchEvent(new Event('click'));
     assert.equal(view.shell.dataset.sidebarCollapsed, 'true');
-    assert.equal(view.context.storage.get('heji.backend.sidebar'), 'collapsed');
+    assert.equal(
+        view.context.storage.get('heji.backend.sidebar.v2'),
+        'collapsed',
+    );
 });
 
 test('restores the sidebar state after a saved user choice', () => {
     const view = render({ storedSidebar: 'expanded' });
 
     assert.equal(view.shell.dataset.sidebarCollapsed, 'false');
-    assert.equal(view.context.storage.get('heji.backend.sidebar'), 'expanded');
+    assert.equal(
+        view.context.storage.get('heji.backend.sidebar.v2'),
+        'expanded',
+    );
 });
 
 test('restores a stored color and keeps mobile navigation open and closable', () => {
