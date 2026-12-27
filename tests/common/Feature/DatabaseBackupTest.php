@@ -97,7 +97,7 @@ it('saves the automatic interval, filters by an inclusive date range and skips a
     expect(BackendDatabaseBackupSetting::query()->sole()->interval_minutes)->toBe(60);
 
     $this->post($url)->assertStatus(303);
-    BackendDatabaseBackup::query()->update(['started_at' => now()->subMinutes(30)]);
+    BackendDatabaseBackup::query()->update(['started_at' => now()->addMinutes(30)]);
     $this->get($url.'?from='.now()->subDay()->toDateString().'&to='.now()->toDateString())
         ->assertOk()->assertSee('数据库备份');
     expect(app(DatabaseBackupManager::class)->isDue())->toBeFalse();
