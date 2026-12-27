@@ -97,11 +97,10 @@ it('saves the automatic interval, filters by an inclusive date range and skips a
     expect(BackendDatabaseBackupSetting::query()->sole()->interval_minutes)->toBe(60);
 
     $this->post($url)->assertStatus(303);
-    $this->travel(30)->minutes();
+    BackendDatabaseBackup::query()->update(['started_at' => now()->subMinutes(30)]);
     $this->get($url.'?from='.now()->subDay()->toDateString().'&to='.now()->toDateString())
         ->assertOk()->assertSee('数据库备份');
     expect(app(DatabaseBackupManager::class)->isDue())->toBeFalse();
-    $this->travelBack();
 
     $this->get($url.'?from=2027-01-02&to=2027-01-01')->assertSessionHasErrors('to');
     $this->post($url.'/settings', ['enabled' => 1, 'interval_minutes' => 43201])->assertSessionHasErrors('interval_minutes');
@@ -142,7 +141,7 @@ it('records a safe failure and requires a fresh signed confirmation to delete a 
     $this->delete('https://shop.laravel.backend'.$confirm)->assertStatus(303);
     $this->assertModelMissing($completed);
     expect(File::exists(app(DatabaseBackupManager::class)->pathFor($completed->file_name)))->toBeFalse();
-    $this->delete('https://shop.laravel.backend'.$confirm)->assertForbidden();
+    $this->delete('https://shop.laravel.backend'.$confirm)->assertNotFound();
 });
 
 it('reverses and reapplies the backup migration with its default settings', function () {

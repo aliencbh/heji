@@ -152,7 +152,7 @@ it('uses safe Laravel formatting for ordinary messages and database exceptions',
         ->and($batch)->not->toContain('binding-secret', 'driver-error')
         ->and($batch)->toContain('Laravel 数据库查询失败');
     expect(ErrorMessage::redact('Cookie: session=never; other=private'))->not->toContain('never', 'private')
-        ->and(ErrorMessage::redact('postgres://login:db-secret@db:5432'))->not->toContain('db-secret');
+        ->and(ErrorMessage::redact('postgres://login:db-secret@db:5433'))->not->toContain('db-secret');
 });
 
 it('lets developers create, read and delete records while both manual and collected logs reject updates', function () {

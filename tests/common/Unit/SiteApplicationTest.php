@@ -138,7 +138,7 @@ function hejiSiteDatabaseFixture(string $profile): string
 {
     $identity = 'heji_'.str_replace('.', '_', $profile);
 
-    return "DB_CONNECTION=pgsql\nDB_HOST=127.0.0.1\nDB_PORT=5432\nDB_DATABASE={$identity}\nDB_USERNAME={$identity}\nDB_PASSWORD=fixture-only\nDB_URL=\n";
+    return "DB_CONNECTION=pgsql\nDB_HOST=127.0.0.1\nDB_PORT=5433\nDB_DATABASE={$identity}\nDB_USERNAME={$identity}\nDB_PASSWORD=fixture-only\nDB_URL=\n";
 }
 
 function hejiSiteRedisFixture(string $profile): array
@@ -343,7 +343,7 @@ it('accepts only a matching profile cache and ignores the default config cache',
                 'connections' => [
                     'pgsql' => [
                         'driver' => 'pgsql', 'database' => 'heji_shop', 'username' => 'heji_shop',
-                        'password' => 'fixture-only', 'host' => '127.0.0.1', 'port' => '5432',
+                        'password' => 'fixture-only', 'host' => '127.0.0.1', 'port' => '5433',
                     ],
                     'sqlite' => ['driver' => 'sqlite'],
                 ],
@@ -434,7 +434,7 @@ it('rejects cross-site SQL settings even in a matching configuration cache', fun
                 'default' => 'pgsql',
                 'connections' => ['pgsql' => [
                     'driver' => 'pgsql', 'database' => 'heji_stock', 'username' => 'heji_stock',
-                    'password' => 'fixture-only', 'host' => '127.0.0.1', 'port' => 5432,
+                    'password' => 'fixture-only', 'host' => '127.0.0.1', 'port' => 5433,
                 ]],
             ],
         ], true).';',
@@ -488,7 +488,7 @@ it('rejects wrong Redis settings in an otherwise matching site cache', function 
                 'default' => 'pgsql',
                 'connections' => ['pgsql' => [
                     'driver' => 'pgsql', 'database' => 'heji_shop', 'username' => 'heji_shop',
-                    'password' => 'fixture-only', 'host' => '127.0.0.1', 'port' => 5432,
+                    'password' => 'fixture-only', 'host' => '127.0.0.1', 'port' => 5433,
                 ]],
                 'redis' => $redis,
             ],

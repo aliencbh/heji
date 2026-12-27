@@ -13,7 +13,7 @@ it('accepts the dedicated PostgreSQL identity for each site', function (string $
         'username' => $identity,
         'password' => 'fixture-only',
         'host' => '127.0.0.1',
-        'port' => '5432',
+        'port' => '5433',
         'url' => null,
     ]);
 })->with([
@@ -32,7 +32,7 @@ it('rejects unsafe SQL connection settings', function (mixed $default, array $ov
         'username' => 'heji_shop_dev',
         'password' => 'fixture-secret-not-for-errors',
         'host' => '127.0.0.1',
-        'port' => 5432,
+        'port' => 5433,
         'url' => '',
     ], $override);
 
@@ -64,8 +64,9 @@ it('rejects unsafe SQL connection settings', function (mixed $default, array $ov
     ['pgsql', ['host' => 'localhost;dbname=other']],
     ['pgsql', ['host' => 'bad host']],
     ['pgsql', ['port' => 0]],
+    ['pgsql', ['port' => 5432]],
     ['pgsql', ['port' => 65536]],
-    ['pgsql', ['port' => '5432;dbname=other']],
+    ['pgsql', ['port' => '5433;dbname=other']],
     ['pgsql', ['port' => true]],
 ]);
 
@@ -77,7 +78,7 @@ it('rejects missing database configuration', function () {
 it('accepts a valid remote hostname and integer port without exposing a connection', function () {
     SiteDatabaseGuard::assertSafe(SiteProfile::Shop, 'pgsql', [
         'driver' => 'pgsql', 'database' => 'heji_shop', 'username' => 'heji_shop',
-        'password' => 'fixture-only', 'host' => 'db.example.test', 'port' => 5432,
+        'password' => 'fixture-only', 'host' => 'db.example.test', 'port' => 5433,
     ]);
 
     expect(SiteDatabaseGuard::expectedIdentity(SiteProfile::Shop))->toBe('heji_shop');

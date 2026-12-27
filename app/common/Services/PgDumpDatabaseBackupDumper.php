@@ -14,7 +14,7 @@ final class PgDumpDatabaseBackupDumper implements DatabaseBackupDumper
         }
 
         $binary = (string) config('heji.backups.pg_dump_binary', 'pg_dump');
-        if ($binary === '' || preg_match('/\A[A-Za-z0-9._\\\/:-]+\z/', $binary) !== 1) {
+        if ($binary === '' || preg_match('~\A[A-Za-z0-9._/:-]+\z~', $binary) !== 1) {
             throw new DatabaseBackupException('数据库备份程序配置不可用。');
         }
 

@@ -42,7 +42,7 @@ it('rejects unsafe pg_dump configuration without starting a process', function (
         ->toThrow(DatabaseBackupException::class);
 })->with([
     'missing connection' => [[], null],
-    'invalid binary' => [['driver' => 'pgsql', 'host' => '127.0.0.1', 'port' => 5432, 'database' => 'heji_shop_dev', 'username' => 'heji_shop_dev', 'password' => 'secret'], 'pg dump'],
+    'invalid binary' => [['driver' => 'pgsql', 'host' => '127.0.0.1', 'port' => 5433, 'database' => 'heji_shop_dev', 'username' => 'heji_shop_dev', 'password' => 'secret'], 'pg dump'],
 ]);
 
 it('refuses to create a backup without a selected site profile', function () {

@@ -6,6 +6,8 @@ use RuntimeException;
 
 final class SiteDatabaseGuard
 {
+    private const POSTGRES_PORT = 5433;
+
     public static function expectedIdentity(SiteProfile $profile): string
     {
         return 'heji_'.str_replace('.', '_', $profile->value);
@@ -47,6 +49,6 @@ final class SiteDatabaseGuard
     private static function validPort(mixed $port): bool
     {
         return (is_int($port) || (is_string($port) && ctype_digit($port)))
-            && (int) $port >= 1 && (int) $port <= 65535;
+            && (int) $port === self::POSTGRES_PORT;
     }
 }
