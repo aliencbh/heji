@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
 const source = readFileSync(
-    new URL('../../../public/common/js/backend-layout-v6.js', import.meta.url),
+    new URL('../../../public/common/js/backend-layout-v7.js', import.meta.url),
     'utf8',
 );
 
@@ -129,9 +129,9 @@ function render({
         context.storage.set('heji.backend.color', storedColor);
     }
     if (storedSidebar) {
-        context.storage.set('heji.backend.sidebar.v6.initialized', 'true');
-        context.storage.set('heji.backend.sidebar.v6', storedSidebar);
-        context.storage.set('heji.backend.sidebar.v6.clicked', 'true');
+        context.storage.set('heji.backend.sidebar.v7.initialized', 'true');
+        context.storage.set('heji.backend.sidebar.v7', storedSidebar);
+        context.storage.set('heji.backend.sidebar.v7.clicked', 'true');
     }
 
     const elements = new Map([
@@ -248,20 +248,20 @@ test('collapses and expands the desktop sidebar and persists the state', () => {
 
     assert.equal(view.shell.dataset.sidebarCollapsed, 'true');
     assert.equal(
-        view.context.storage.get('heji.backend.sidebar.v6'),
+        view.context.storage.get('heji.backend.sidebar.v7'),
         undefined,
     );
     view.sidebarToggle.dispatchEvent(new Event('click'));
     assert.equal(view.shell.dataset.sidebarCollapsed, 'false');
     assert.equal(
-        view.context.storage.get('heji.backend.sidebar.v6'),
+        view.context.storage.get('heji.backend.sidebar.v7'),
         'expanded',
     );
 
     view.sidebarToggle.dispatchEvent(new Event('click'));
     assert.equal(view.shell.dataset.sidebarCollapsed, 'true');
     assert.equal(
-        view.context.storage.get('heji.backend.sidebar.v6'),
+        view.context.storage.get('heji.backend.sidebar.v7'),
         'collapsed',
     );
 });
@@ -271,7 +271,7 @@ test('restores the sidebar state after a saved user choice', () => {
 
     assert.equal(view.shell.dataset.sidebarCollapsed, 'false');
     assert.equal(
-        view.context.storage.get('heji.backend.sidebar.v6'),
+        view.context.storage.get('heji.backend.sidebar.v7'),
         'expanded',
     );
 });

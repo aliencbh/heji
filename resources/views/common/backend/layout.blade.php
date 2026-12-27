@@ -268,8 +268,8 @@
             (() => {
                 const shell = document.getElementById('backend-shell');
                 const toggle = document.getElementById('backend-sidebar-toggle');
-                const storageKey = 'heji.backend.sidebar.v6';
-                const interactionKey = 'heji.backend.sidebar.v6.clicked';
+                const storageKey = 'heji.backend.sidebar.v7';
+                const interactionKey = 'heji.backend.sidebar.v7.clicked';
 
                 if (!shell || !toggle) {
                     return;
@@ -281,8 +281,8 @@
                 let clicked = false;
 
                 try {
-                    clicked = window.sessionStorage.getItem(interactionKey) === 'true';
-                    const storedState = window.sessionStorage.getItem(storageKey);
+                    clicked = window.localStorage.getItem(interactionKey) === 'true';
+                    const storedState = window.localStorage.getItem(storageKey);
                     if (clicked && (storedState === 'collapsed' || storedState === 'expanded')) {
                         collapsed = storedState === 'collapsed';
                     }
@@ -312,8 +312,8 @@
                     shell.dataset.sidebarCollapsed = collapsed ? 'true' : 'false';
 
                     try {
-                        window.sessionStorage.setItem(interactionKey, 'true');
-                        window.sessionStorage.setItem(storageKey, collapsed ? 'collapsed' : 'expanded');
+                        window.localStorage.setItem(interactionKey, 'true');
+                        window.localStorage.setItem(storageKey, collapsed ? 'collapsed' : 'expanded');
                     } catch (error) {
                         // Session storage can be unavailable in privacy-restricted browsers.
                     }
@@ -322,6 +322,6 @@
                 apply();
             })();
         </script>
-        <script src="{{ asset('common/js/backend-layout-v6.js') }}" defer></script>
+        <script src="{{ asset('common/js/backend-layout-v7.js') }}" defer></script>
     </body>
 </html>
