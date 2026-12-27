@@ -1,0 +1,46 @@
+# Merge the logging settings into the corresponding services of the existing Compose deployment.
+x-error-logging: &error-logging
+  driver: fluentd
+  options: &forward-options
+    fluentd-address: "127.0.0.1:${HEJI_LOG_FORWARD_PORT:?use the site's collector port}"
+    fluentd-async: "true"
+    fluentd-sub-second-precision: "true"
+    tag: heji.docker
+
+services:
+  nginx:
+    logging:
+      <<: *error-logging
+      options:
+        <<: *forward-options
+        tag: heji.nginx
+  php:
+    logging:
+      <<: *error-logging
+      options:
+        <<: *forward-options
+        tag: heji.php
+  postgres:
+    logging:
+      <<: *error-logging
+      options:
+        <<: *forward-options
+        tag: heji.postgresql
+  redis:
+    logging:
+      <<: *error-logging
+      options:
+        <<: *forward-options
+        tag: heji.redis
+  worker:
+    logging:
+      <<: *error-logging
+      options:
+        <<: *forward-options
+        tag: heji.php
+  scheduler:
+    logging:
+      <<: *error-logging
+      options:
+        <<: *forward-options
+        tag: heji.php

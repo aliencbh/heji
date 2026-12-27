@@ -6,9 +6,11 @@
         $categoryIndex = $backend.'.categories.index';
         $roleIndex = $backend.'.roles.index';
         $auditIndex = $backend.'.database-audit.index';
+        $errorIndex = $backend.'.error-logs.index';
         $inCategories = request()->routeIs($backend.'.categories.*');
         $inRoles = request()->routeIs($backend.'.roles.*');
         $inAudit = request()->routeIs($backend.'.database-audit.*');
+        $inErrors = request()->routeIs($backend.'.error-logs.*');
         $showHome = \Illuminate\Support\Facades\Gate::allows($homeRoute);
     @endphp
     <head>
@@ -78,6 +80,13 @@
                                         数据库日志
                                     </a>
                                 </li>
+                                <li>
+                                    <a href="{{ route($errorIndex, absolute: false) }}"
+                                       @if ($inErrors) aria-current="{{ request()->routeIs($errorIndex) ? 'page' : 'location' }}" @endif
+                                       class="flex min-h-11 items-center rounded-md px-3 hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current]:bg-sidebar-accent aria-[current]:font-semibold">
+                                        错误日志
+                                    </a>
+                                </li>
                             </ul>
                         </details>
                     @endcan
@@ -88,7 +97,7 @@
                 <nav aria-label="面包屑导航" class="border-b border-border bg-card px-4 py-4 text-sm sm:px-8">
                     <ol role="list" class="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <li>
-                            @if ($showHome && ($inCategories || $inRoles || $inAudit))
+                            @if ($showHome && ($inCategories || $inRoles || $inAudit || $inErrors))
                                 <a href="{{ route($homeRoute, absolute: false) }}" class="text-muted-foreground hover:underline">{{ $siteName }}</a>
                             @else
                                 <span class="text-muted-foreground">{{ $siteName }}</span>
@@ -110,6 +119,12 @@
                             <li class="flex items-center gap-3">
                                 <span aria-hidden="true" class="text-muted-foreground">/</span>
                                 <a href="{{ route($auditIndex, absolute: false) }}" class="text-muted-foreground hover:underline">数据库日志</a>
+                            </li>
+                        @endif
+                        @if ($inErrors && !request()->routeIs($errorIndex))
+                            <li class="flex items-center gap-3">
+                                <span aria-hidden="true" class="text-muted-foreground">/</span>
+                                <a href="{{ route($errorIndex, absolute: false) }}" class="text-muted-foreground hover:underline">错误日志</a>
                             </li>
                         @endif
                         <li class="flex items-center gap-3 font-medium">

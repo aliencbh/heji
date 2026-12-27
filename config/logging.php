@@ -1,5 +1,6 @@
 <?php
 
+use App\common\Logging\ContainerErrorFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -19,6 +20,8 @@ return [
     */
 
     'default' => env('LOG_CHANNEL', 'stack'),
+
+    'container_ingest_token' => env('HEJI_LOG_INGEST_TOKEN'),
 
     /*
     |--------------------------------------------------------------------------
@@ -100,6 +103,14 @@ return [
                 'connectionString' => 'tls://'.env('PAPERTRAIL_URL').':'.env('PAPERTRAIL_PORT'),
             ],
             'processors' => [PsrLogMessageProcessor::class],
+        ],
+
+        'container-errors' => [
+            'driver' => 'monolog',
+            'level' => 'warning',
+            'handler' => StreamHandler::class,
+            'handler_with' => ['stream' => 'php://stderr'],
+            'formatter' => ContainerErrorFormatter::class,
         ],
 
         'stderr' => [

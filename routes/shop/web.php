@@ -18,4 +18,5 @@ Route::domain('shop.laravel.backend')
         (require __DIR__.'/../common/backend-categories.php')('shop');
         (require __DIR__.'/../common/backend-roles.php')('shop');
         (require __DIR__.'/../common/backend-database-audit.php')('shop');
+        (require __DIR__.'/../common/backend-error-logs.php')('shop');
     });
