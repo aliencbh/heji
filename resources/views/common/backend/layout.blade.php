@@ -17,6 +17,7 @@
         $inTests = request()->routeIs($backend.'.test-logs.*');
         $inBackups = request()->routeIs($backend.'.database-backups.*');
         $inStatus = request()->routeIs($backend.'.server-status.*');
+        $wideContent = $inCategories || $inAudit || $inErrors || $inTests || $inBackups;
         $showHome = \Illuminate\Support\Facades\Gate::allows($homeRoute);
     @endphp
     <head>
@@ -184,7 +185,7 @@
                 @endauth
             </aside>
 
-            <div class="backend-main min-w-0">
+            <div class="backend-main {{ $wideContent ? 'backend-main-wide' : 'min-w-0' }}">
                 <header class="backend-mobile-header">
                     <button id="backend-sidebar-open" type="button" class="backend-mobile-toggle" aria-controls="backend-sidebar" aria-expanded="false" aria-label="打开导航栏" title="打开导航栏">
                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>

@@ -289,6 +289,10 @@
         transition: grid-template-columns 180ms ease;
     }
 
+    .backend-main-wide {
+        min-width: 76rem;
+    }
+
     .backend-shell[data-sidebar-collapsed='true'] {
         grid-template-columns: 4.75rem minmax(0, 1fr);
     }
