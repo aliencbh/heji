@@ -17,4 +17,5 @@ Route::domain('stock.laravel.backend')
         Route::view('/', 'stock::backend.home')->middleware('can:stock.backend.home')->name('home');
         (require __DIR__.'/../common/backend-categories.php')('stock');
         (require __DIR__.'/../common/backend-roles.php')('stock');
+        (require __DIR__.'/../common/backend-database-audit.php')('stock');
     });

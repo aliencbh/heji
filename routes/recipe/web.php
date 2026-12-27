@@ -10,4 +10,5 @@ Route::domain('recipe.laravel.backend')
         Route::view('/', 'recipe::backend.home')->middleware('can:recipe.backend.home')->name('home');
         (require __DIR__.'/../common/backend-categories.php')('recipe');
         (require __DIR__.'/../common/backend-roles.php')('recipe');
+        (require __DIR__.'/../common/backend-database-audit.php')('recipe');
     });

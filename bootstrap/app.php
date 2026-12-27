@@ -5,6 +5,7 @@ use App\common\Console\Commands\CreateSiteAdminCommand;
 use App\common\Console\Commands\GrantSiteDeveloperCommand;
 use App\common\Foundation\SiteApplication;
 use App\common\Http\Middleware\EnsureTrustedSiteHost;
+use App\common\Http\Middleware\IdentifyDatabaseAuditActor;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecureResponseHeaders;
@@ -35,6 +36,7 @@ return SiteApplication::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             AuthenticateSession::class,
+            IdentifyDatabaseAuditActor::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

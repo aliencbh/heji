@@ -5,8 +5,10 @@
         $module = \Illuminate\Support\Str::before($backend, '.');
         $categoryIndex = $backend.'.categories.index';
         $roleIndex = $backend.'.roles.index';
+        $auditIndex = $backend.'.database-audit.index';
         $inCategories = request()->routeIs($backend.'.categories.*');
         $inRoles = request()->routeIs($backend.'.roles.*');
+        $inAudit = request()->routeIs($backend.'.database-audit.*');
         $showHome = \Illuminate\Support\Facades\Gate::allows($homeRoute);
     @endphp
     <head>
@@ -69,6 +71,13 @@
                                         角色与页面权限
                                     </a>
                                 </li>
+                                <li>
+                                    <a href="{{ route($auditIndex, absolute: false) }}"
+                                       @if ($inAudit) aria-current="{{ request()->routeIs($auditIndex) ? 'page' : 'location' }}" @endif
+                                       class="flex min-h-11 items-center rounded-md px-3 hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current]:bg-sidebar-accent aria-[current]:font-semibold">
+                                        数据库日志
+                                    </a>
+                                </li>
                             </ul>
                         </details>
                     @endcan
@@ -79,7 +88,7 @@
                 <nav aria-label="面包屑导航" class="border-b border-border bg-card px-4 py-4 text-sm sm:px-8">
                     <ol role="list" class="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <li>
-                            @if ($showHome && ($inCategories || $inRoles))
+                            @if ($showHome && ($inCategories || $inRoles || $inAudit))
                                 <a href="{{ route($homeRoute, absolute: false) }}" class="text-muted-foreground hover:underline">{{ $siteName }}</a>
                             @else
                                 <span class="text-muted-foreground">{{ $siteName }}</span>
@@ -95,6 +104,12 @@
                             <li class="flex items-center gap-3">
                                 <span aria-hidden="true" class="text-muted-foreground">/</span>
                                 <a href="{{ route($roleIndex, absolute: false) }}" class="text-muted-foreground hover:underline">角色与页面权限</a>
+                            </li>
+                        @endif
+                        @if ($inAudit && !request()->routeIs($auditIndex))
+                            <li class="flex items-center gap-3">
+                                <span aria-hidden="true" class="text-muted-foreground">/</span>
+                                <a href="{{ route($auditIndex, absolute: false) }}" class="text-muted-foreground hover:underline">数据库日志</a>
                             </li>
                         @endif
                         <li class="flex items-center gap-3 font-medium">

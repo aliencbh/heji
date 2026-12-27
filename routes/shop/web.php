@@ -17,4 +17,5 @@ Route::domain('shop.laravel.backend')
         Route::view('/', 'shop::backend.home')->middleware('can:shop.backend.home')->name('home');
         (require __DIR__.'/../common/backend-categories.php')('shop');
         (require __DIR__.'/../common/backend-roles.php')('shop');
+        (require __DIR__.'/../common/backend-database-audit.php')('shop');
     });
