@@ -281,21 +281,30 @@ it('protects fixed roles and reserved accounts from delegated membership changes
         }
     }
 
-    // The developer may manage ordinary members of the fixed manager role,
-    // but that role assignment never confers the reserved manager identity.
-    $this->post($this->base.'/roles/'.$fixed->id.'/membership', [
+    // The preceding loop ends with the manager authenticated. Explicitly
+    // switch back to the developer for this developer-only operation.
+    // Membership in the manager role never confers the reserved identity.
+    $this->actingAs($this->developer)->post($this->base.'/roles/'.$fixed->id.'/membership', [
         'operation' => 'assign', 'username' => $this->unassigned->username,
     ])->assertStatus(303);
     expect($this->unassigned->fresh()->backend_role_id)->toBe($fixed->id)
         ->and(Gate::forUser($this->unassigned)->allows('shop.manager'))->toBeFalse()
         ->and($fixedMember->fresh()->backend_role_id)->toBe($fixed->id);
 
-    $this->postJson($this->base.'/roles/'.$developerRole->id.'/membership', [
+    $this->actingAs($this->developer)->postJson($this->base.'/roles/'.$developerRole->id.'/membership', [
         'operation' => 'assign', 'username' => $this->unassigned->username,
     ])->assertForbidden();
 
+    // A manager cannot remove a member from the protected manager role.
+    $this->actingAs($this->manager)->postJson($this->base.'/roles/'.$fixed->id.'/membership', [
+        'operation' => 'remove',
+        'username' => $this->unassigned->username,
+        'account_id' => $this->unassigned->id,
+    ])->assertForbidden();
+    expect($this->unassigned->fresh()->backend_role_id)->toBe($fixed->id);
+
     // Retain the legacy developer-only removal request without an ID.
-    $this->post($this->base.'/roles/'.$fixed->id.'/membership', [
+    $this->actingAs($this->developer)->post($this->base.'/roles/'.$fixed->id.'/membership', [
         'operation' => 'remove', 'username' => $this->unassigned->username,
     ])->assertStatus(303);
     expect($this->unassigned->fresh()->backend_role_id)->toBeNull();
