@@ -13,6 +13,15 @@ final class SiteAuthorizationServiceProvider extends ServiceProvider
 {
     public function boot(BackendAccess $access): void
     {
+        Gate::before(function (User $user, string $ability) use ($access): ?bool {
+            if (preg_match('/^(shop|stock|recipe)\.backend\.(.+)$/', $ability, $matches) !== 1) {
+                return null;
+            }
+
+            return $this->matchesSite($matches[1])
+                && $access->allows($user, $matches[2]);
+        });
+
         foreach (['shop', 'stock', 'recipe'] as $module) {
             Gate::define($module.'.admin', fn (User $user): bool => $this->matchesSite($module)
                 && ($access->isDeveloper($user) || $this->isSiteAdministrator($user)));

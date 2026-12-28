@@ -60,7 +60,7 @@ final class BackendRoleController extends Controller
             'pages.*' => ['string', 'distinct:strict', Rule::in($pages)],
         ]);
         $selected = $data['pages'] ?? [];
-        $categoryPages = array_keys(BackendPages::GROUPS[BackendCategoryController::class]);
+        $categoryPages = array_keys(BackendPages::groups()[BackendCategoryController::class] ?? []);
 
         if (! in_array('categories.index', $selected, true) && array_intersect($selected, $categoryPages) !== []) {
             throw ValidationException::withMessages(['pages' => '分配分类操作前，请先勾选分类管理。']);
