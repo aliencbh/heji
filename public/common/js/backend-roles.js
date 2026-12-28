@@ -4,7 +4,8 @@ document.querySelectorAll('[data-permission-group]').forEach((group) => {
 
     function updateGroupState() {
         select.checked = pages.every((page) => page.checked);
-        select.indeterminate = !select.checked && pages.some((page) => page.checked);
+        select.indeterminate =
+            !select.checked && pages.some((page) => page.checked);
     }
 
     select.disabled = false;
@@ -30,7 +31,9 @@ document.querySelectorAll('form[data-confirm-role-removal]').forEach((form) => {
         let confirmed = false;
 
         try {
-            confirmed = window.confirm(`确定删除账号 ${username} 的当前角色关联吗？账号本身不会被删除。`);
+            confirmed = window.confirm(
+                `确定删除账号 ${username} 的当前角色关联吗？账号本身不会被删除。`,
+            );
         } finally {
             if (!confirmed) {
                 event.preventDefault();

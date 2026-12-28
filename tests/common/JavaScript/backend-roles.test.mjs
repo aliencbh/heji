@@ -7,7 +7,6 @@ const source = readFileSync(new URL('../../../public/common/js/backend-roles.js'
 
 function control(initial = {}) {
     const listeners = new Map();
-
     return {
         checked: false,
         disabled: true,
@@ -21,7 +20,6 @@ function control(initial = {}) {
         },
     };
 }
-
 function removalForm(username, hasButton = true) {
     const button = hasButton ? control() : null;
     const form = control({
@@ -34,7 +32,6 @@ function removalForm(username, hasButton = true) {
 
     return { form, button };
 }
-
 function load({ groups = [], forms = [], confirm = () => false } = {}) {
     runInNewContext(source, {
         document: {
@@ -47,8 +44,7 @@ function load({ groups = [], forms = [], confirm = () => false } = {}) {
         window: { confirm },
     });
 }
-
-test('permission group keeps select-all and partial state synchronized', () => {
+void test('permission group keeps select-all and partial state synchronized', () => {
     const select = control();
     const first = control({ checked: true });
     const second = control();
@@ -62,7 +58,6 @@ test('permission group keeps select-all and partial state synchronized', () => {
     assert.equal(select.disabled, false);
     assert.equal(select.checked, false);
     assert.equal(select.indeterminate, true);
-
     select.checked = true;
     select.emit('change');
     assert.equal(first.checked, true);
@@ -80,8 +75,7 @@ test('permission group keeps select-all and partial state synchronized', () => {
     assert.equal(second.checked, false);
     assert.equal(select.indeterminate, false);
 });
-
-test('cancel prevents submission and confirmation permits only the selected row', () => {
+void test('cancel prevents submission and confirmation permits only the selected row', () => {
     const first = removalForm('member-alpha');
     const second = removalForm('member-beta');
     const messages = [];
@@ -97,7 +91,6 @@ test('cancel prevents submission and confirmation permits only the selected row'
 
     assert.equal(first.button.disabled, false);
     assert.equal(second.button.disabled, false);
-
     let cancelled = 0;
     first.form.emit('submit', { preventDefault: () => cancelled++ });
     assert.equal(cancelled, 1);
@@ -110,8 +103,7 @@ test('cancel prevents submission and confirmation permits only the selected row'
     assert.match(messages[1], /member-beta/);
     assert.doesNotMatch(messages[1], /member-alpha/);
 });
-
-test('confirmation errors fail closed', () => {
+void test('confirmation errors fail closed', () => {
     const row = removalForm('member-error');
     load({
         forms: [row.form],
@@ -122,12 +114,13 @@ test('confirmation errors fail closed', () => {
 
     let cancelled = false;
     assert.throws(() => row.form.emit('submit', {
-        preventDefault: () => { cancelled = true; },
+        preventDefault: () => {
+            cancelled = true;
+        },
     }), /Dialog unavailable/);
     assert.equal(cancelled, true);
 });
-
-test('missing removal controls and pages without members do not break initialization', () => {
+void test('missing removal controls and pages without members do not break initialization', () => {
     const incomplete = removalForm('member-missing', false);
     load({ forms: [incomplete.form] });
     assert.equal(incomplete.form.emit('submit'), undefined);

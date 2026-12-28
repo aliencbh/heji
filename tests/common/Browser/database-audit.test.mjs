@@ -12,7 +12,6 @@ class Checkbox extends EventTarget {
         this.hidden = true;
         this.indeterminate = false;
     }
-
     change(checked) {
         this.checked = checked;
         this.dispatchEvent(new Event('change'));
@@ -21,7 +20,6 @@ class Checkbox extends EventTarget {
 
 function renderAuditRows(rows) {
     const select = new Checkbox();
-
     runInNewContext(source, {
         document: {
             querySelector(selector) {
@@ -39,11 +37,10 @@ function renderAuditRows(rows) {
             },
         },
     });
-
     return select;
 }
 
-test('selects and clears all visible audit entries and reflects individual checks', () => {
+void test('selects and clears all visible audit entries and reflects individual checks', () => {
     const first = new Checkbox(true);
     const second = new Checkbox();
     const select = renderAuditRows([first, second]);
@@ -54,7 +51,6 @@ test('selects and clears all visible audit entries and reflects individual check
     assert.equal(first.checked, true);
     assert.equal(second.checked, true);
     assert.equal(select.indeterminate, false);
-
     first.change(false);
     assert.equal(select.checked, false);
     assert.equal(select.indeterminate, true);
@@ -64,7 +60,7 @@ test('selects and clears all visible audit entries and reflects individual check
     assert.equal(select.indeterminate, false);
 });
 
-test('keeps select all hidden for an empty result', () => {
+void test('keeps select all hidden for an empty result', () => {
     const select = renderAuditRows([]);
     assert.equal(select.hidden, true);
     assert.equal(select.checked, false);

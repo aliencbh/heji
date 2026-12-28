@@ -12,7 +12,6 @@ class Checkbox extends EventTarget {
         this.disabled = disabled;
         this.indeterminate = false;
     }
-
     change(checked) {
         this.checked = checked;
         this.dispatchEvent(new Event('change'));
@@ -34,14 +33,12 @@ function permissionGroup(...pages) {
         },
     };
 }
-
-test('controller groups reflect partial selection and can select or clear all pages independently', () => {
+void test('controller groups reflect partial selection and can select or clear all pages independently', () => {
     const list = new Checkbox(true);
     const edit = new Checkbox();
     const home = new Checkbox(true);
     const categories = permissionGroup(list, edit);
     const workspace = permissionGroup(home);
-
     runInNewContext(script, {
         document: {
             querySelectorAll(selector) {
@@ -55,7 +52,6 @@ test('controller groups reflect partial selection and can select or clear all pa
     assert.equal(categories.select.checked, false);
     assert.equal(categories.select.indeterminate, true);
     assert.equal(workspace.select.checked, true);
-
     categories.select.change(true);
     assert.equal(list.checked, true);
     assert.equal(edit.checked, true);
@@ -64,7 +60,6 @@ test('controller groups reflect partial selection and can select or clear all pa
     list.change(false);
     assert.equal(categories.select.checked, false);
     assert.equal(categories.select.indeterminate, true);
-
     categories.select.change(false);
     assert.equal(list.checked, false);
     assert.equal(edit.checked, false);

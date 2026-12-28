@@ -12,7 +12,6 @@ class ClassList {
     constructor() {
         this.values = new Set();
     }
-
     toggle(name, force) {
         const shouldAdd = force ?? !this.values.has(name);
         if (shouldAdd) {
@@ -23,7 +22,6 @@ class ClassList {
         return shouldAdd;
     }
 }
-
 class Element extends EventTarget {
     constructor(attributes = {}) {
         super();
@@ -38,7 +36,6 @@ class Element extends EventTarget {
         };
         this.textContent = '';
     }
-
     setAttribute(name, value) {
         this.attributes.set(name, String(value));
     }
@@ -59,7 +56,6 @@ class Element extends EventTarget {
         return [];
     }
 }
-
 function createWindow(matches = false) {
     const listeners = new Map();
     const mediaQuery = {
@@ -73,7 +69,6 @@ function createWindow(matches = false) {
         },
     };
     const storage = new Map();
-
     return {
         mediaQuery,
         storage,
@@ -106,7 +101,6 @@ function createWindow(matches = false) {
         },
     };
 }
-
 function render({
     mobile = false,
     storedColor = null,
@@ -140,7 +134,6 @@ function render({
         context.storage.set('heji.backend.sidebar.v8', storedSidebar);
         context.storage.set('heji.backend.sidebar.v8.clicked', 'true');
     }
-
     const elements = new Map([
         ['backend-shell', shell],
         ['backend-sidebar-toggle', sidebarToggle],
@@ -191,7 +184,6 @@ function render({
             documentListeners.get(event.type)?.(event);
         },
     };
-
     runInNewContext(source, { document, window: context.window });
 
     return {
@@ -212,14 +204,12 @@ function render({
     };
 }
 
-test('renders 100 color choices and applies the selected color to the full page', () => {
+void test('renders 100 color choices and applies the selected color to the full page', () => {
     const view = render();
-
     assert.equal(view.themeColorGrid.children.length, 100);
     view.themeAction.dispatchEvent(new Event('click'));
     assert.equal(view.themePalette.hidden, false);
     assert.equal(view.themeAction.getAttribute('aria-expanded'), 'true');
-
     view.themeColorGrid.children[0].dispatchEvent(new Event('click'));
     assert.equal(view.document.body.dataset.theme, 'palette');
     assert.equal(view.shell.dataset.theme, 'palette');
@@ -234,8 +224,7 @@ test('renders 100 color choices and applies the selected color to the full page'
     );
     assert.equal(view.context.storage.get('heji.backend.color'), '#DC143C');
 });
-
-test('switches the shared navigation language between Chinese and English', () => {
+void test('switches the shared navigation language between Chinese and English', () => {
     const view = render();
 
     view.translationAction.dispatchEvent(new Event('click'));
@@ -243,16 +232,14 @@ test('switches the shared navigation language between Chinese and English', () =
     assert.equal(view.i18nLabel.textContent, 'Toggle layout');
     assert.equal(view.translationAction.getAttribute('aria-pressed'), 'true');
     assert.equal(view.context.storage.get('heji.backend.locale'), 'en');
-
     view.translationAction.dispatchEvent(new Event('click'));
     assert.equal(view.document.documentElement.lang, 'zh-CN');
     assert.equal(view.i18nLabel.textContent, '切换布局');
     assert.equal(view.translationAction.getAttribute('aria-pressed'), 'false');
 });
 
-test('collapses and expands the desktop sidebar and persists the state', () => {
+void test('collapses and expands the desktop sidebar and persists the state', () => {
     const view = render();
-
     assert.equal(view.shell.dataset.sidebarCollapsed, 'true');
     assert.equal(
         view.context.storage.get('heji.backend.sidebar.v8'),
@@ -264,7 +251,6 @@ test('collapses and expands the desktop sidebar and persists the state', () => {
         view.context.storage.get('heji.backend.sidebar.v8'),
         'expanded',
     );
-
     view.sidebarToggle.dispatchEvent(new Event('click'));
     assert.equal(view.shell.dataset.sidebarCollapsed, 'true');
     assert.equal(
@@ -273,9 +259,8 @@ test('collapses and expands the desktop sidebar and persists the state', () => {
     );
 });
 
-test('restores the sidebar state after a saved user choice', () => {
+void test('restores the sidebar state after a saved user choice', () => {
     const view = render({ storedSidebar: 'expanded' });
-
     assert.equal(view.shell.dataset.sidebarCollapsed, 'false');
     assert.equal(
         view.context.storage.get('heji.backend.sidebar.v8'),
@@ -283,9 +268,8 @@ test('restores the sidebar state after a saved user choice', () => {
     );
 });
 
-test('restores a stored color and keeps mobile navigation open and closable', () => {
+void test('restores a stored color and keeps mobile navigation open and closable', () => {
     const view = render({ mobile: true, storedColor: '#2196F3' });
-
     assert.equal(view.shell.dataset.theme, 'palette');
     assert.equal(
         view.document.body.style.values.get('--theme-color'),
@@ -304,8 +288,7 @@ test('restores a stored color and keeps mobile navigation open and closable', ()
     view.context.mediaQuery.change(false);
     assert.equal(view.shell.dataset.sidebarCollapsed, 'true');
 });
-
-test('toggles navigation groups without changing the selected color', () => {
+void test('toggles navigation groups without changing the selected color', () => {
     const view = render();
 
     view.groupToggle.dispatchEvent(new Event('click'));

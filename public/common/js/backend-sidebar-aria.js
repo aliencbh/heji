@@ -8,13 +8,13 @@
         'heji.common.backend.sidebar.groups.v1',
         'heji.common.backend.sidebar.groups.v2',
         'heji.common.backend.sidebar.groups.v3',
-        'heji.common.backend.sidebar.aria.v4'
+        'heji.common.backend.sidebar.aria.v4',
     ];
     var GROUPS = [
         {
             key: 'workbench',
             label: '工作台',
-            children: ['后台首页', '分类管理']
+            children: ['后台首页', '分类管理'],
         },
         {
             key: 'developer',
@@ -25,9 +25,9 @@
                 '错误日志',
                 '测试日志',
                 '数据库备份',
-                '服务状态'
-            ]
-        }
+                '服务状态',
+            ],
+        },
     ];
     var groups = [];
     var applying = false;
@@ -49,7 +49,9 @@
                 window.localStorage.removeItem(key);
             });
 
-            var saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
+            var saved = JSON.parse(
+                window.localStorage.getItem(STORAGE_KEY) || '{}',
+            );
 
             GROUPS.forEach(function (group) {
                 if (typeof saved[group.key] === 'boolean') {
@@ -65,10 +67,13 @@
 
     function writeState(state) {
         try {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
-                workbench: state.workbench === true,
-                developer: state.developer === true
-            }));
+            window.localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify({
+                    workbench: state.workbench === true,
+                    developer: state.developer === true,
+                }),
+            );
         } catch (error) {
             // 写入失败不影响本次页面内的开关。
         }
@@ -81,9 +86,11 @@
     }
 
     function inSidebar(element) {
-        return Boolean(element.closest(
-            'aside, [data-sidebar], [class*="sidebar"], [id*="sidebar"]'
-        ));
+        return Boolean(
+            element.closest(
+                'aside, [data-sidebar], [class*="sidebar"], [id*="sidebar"]',
+            ),
+        );
     }
 
     function candidateScore(element) {
@@ -106,17 +113,19 @@
         var other = GROUPS.find(function (group) {
             return group.key !== definition.key;
         });
-        var candidates = Array.from(document.querySelectorAll(
-            '[aria-expanded]'
-        )).filter(function (element) {
+        var candidates = Array.from(
+            document.querySelectorAll('[aria-expanded]'),
+        ).filter(function (element) {
             var text = normalizeText(element);
 
-            return matchesLabel(element, definition.label) &&
+            return (
+                matchesLabel(element, definition.label) &&
                 !text.includes(other.label) &&
                 !definition.children.some(function (label) {
                     return text.includes(label);
                 }) &&
-                !element.closest('main, article');
+                !element.closest('main, article')
+            );
         });
 
         candidates.sort(function (a, b) {
@@ -153,9 +162,11 @@
     }
 
     function knownChildRows(definition, button) {
-        var containers = Array.from(document.querySelectorAll(
-            'aside, [data-sidebar], [class*="sidebar"], [id*="sidebar"]'
-        ));
+        var containers = Array.from(
+            document.querySelectorAll(
+                'aside, [data-sidebar], [class*="sidebar"], [id*="sidebar"]',
+            ),
+        );
         var rows = [];
         var seen = new Set();
 
@@ -165,7 +176,9 @@
 
         containers.forEach(function (container) {
             var candidates = Array.from(
-                container.querySelectorAll('button, a, [role="button"], div, li, span')
+                container.querySelectorAll(
+                    'button, a, [role="button"], div, li, span',
+                ),
             );
 
             definition.children.forEach(function (label) {
@@ -203,7 +216,12 @@
         var seen = new Set();
 
         function add(panel) {
-            if (panel && !seen.has(panel) && panel !== button && !panel.contains(button)) {
+            if (
+                panel &&
+                !seen.has(panel) &&
+                panel !== button &&
+                !panel.contains(button)
+            ) {
                 seen.add(panel);
                 panels.push(panel);
             }
@@ -239,7 +257,9 @@
 
         knownChildRows(definition, button).forEach(function (row) {
             var covered = panels.some(function (panel) {
-                return panel === row || panel.contains(row) || row.contains(panel);
+                return (
+                    panel === row || panel.contains(row) || row.contains(panel)
+                );
             });
 
             if (!covered) {
@@ -263,16 +283,20 @@
 
         group.button.dataset.backendSidebarAriaBound = '1';
 
-        group.button.addEventListener('click', function (event) {
-            event.preventDefault();
-            event.stopPropagation();
-            event.stopImmediatePropagation();
+        group.button.addEventListener(
+            'click',
+            function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
 
-            var state = readState();
-            state[group.key] = !(state[group.key] === true);
-            writeState(state);
-            applyState(state);
-        }, true);
+                var state = readState();
+                state[group.key] = !(state[group.key] === true);
+                writeState(state);
+                applyState(state);
+            },
+            true,
+        );
     }
 
     function scan() {
@@ -290,7 +314,7 @@
                 label: definition.label,
                 button: button,
                 panels: panelsFor(button, definition),
-                chevron: chevronFor(button)
+                chevron: chevronFor(button),
             };
 
             bindGroup(group);
@@ -312,7 +336,9 @@
             if (group.chevron) {
                 group.chevron.style.transition = 'transform 0.2s ease';
                 group.chevron.style.transformOrigin = 'center';
-                group.chevron.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+                group.chevron.style.transform = open
+                    ? 'rotate(90deg)'
+                    : 'rotate(0deg)';
             }
 
             group.panels.forEach(function (panel) {
@@ -327,28 +353,34 @@
                     panel.setAttribute('hidden', '');
                     panel.setAttribute('inert', '');
                     panel.style.setProperty('display', 'none', 'important');
-                    panel.style.setProperty('visibility', 'hidden', 'important');
+                    panel.style.setProperty(
+                        'visibility',
+                        'hidden',
+                        'important',
+                    );
                 }
             });
 
             document.documentElement.setAttribute(
                 'data-backend-sidebar-' + group.key,
-                open ? 'open' : 'closed'
+                open ? 'open' : 'closed',
             );
         });
 
         document.documentElement.setAttribute(
             'data-backend-sidebar-aria',
-            String(groups.length)
+            String(groups.length),
         );
 
         applying = false;
     }
 
     function isApplied(state) {
-        var foundKeys = new Set(groups.map(function (group) {
-            return group.key;
-        }));
+        var foundKeys = new Set(
+            groups.map(function (group) {
+                return group.key;
+            }),
+        );
 
         if (!foundKeys.has('workbench') || !foundKeys.has('developer')) {
             return false;
@@ -374,8 +406,10 @@
                     return panel.style.getPropertyValue('display') === 'none';
                 }
 
-                return panel.style.getPropertyValue('display') !== 'none' &&
-                    window.getComputedStyle(panel).display !== 'none';
+                return (
+                    panel.style.getPropertyValue('display') !== 'none' &&
+                    window.getComputedStyle(panel).display !== 'none'
+                );
             });
         });
     }
@@ -390,7 +424,7 @@
                 groups.length,
                 groups.map(function (group) {
                     return group.key;
-                })
+                }),
             );
         }
 
@@ -413,7 +447,7 @@
 
     window.__backendSidebarAria = {
         refresh: refresh,
-        state: readState
+        state: readState,
     };
 
     refresh();
@@ -441,7 +475,13 @@
             childList: true,
             subtree: true,
             attributes: true,
-            attributeFilter: ['aria-expanded', 'style', 'class', 'hidden', 'inert']
+            attributeFilter: [
+                'aria-expanded',
+                'style',
+                'class',
+                'hidden',
+                'inert',
+            ],
         });
     }
 })();

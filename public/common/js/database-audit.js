@@ -5,8 +5,10 @@ if (selectAuditPage) {
     const ids = [...auditForm.querySelectorAll('input[name="ids[]"]')];
 
     function updatePageSelection() {
-        selectAuditPage.checked = ids.length > 0 && ids.every((input) => input.checked);
-        selectAuditPage.indeterminate = !selectAuditPage.checked && ids.some((input) => input.checked);
+        selectAuditPage.checked =
+            ids.length > 0 && ids.every((input) => input.checked);
+        selectAuditPage.indeterminate =
+            !selectAuditPage.checked && ids.some((input) => input.checked);
     }
 
     selectAuditPage.hidden = ids.length === 0;
@@ -16,6 +18,8 @@ if (selectAuditPage) {
         });
         updatePageSelection();
     });
-    ids.forEach((input) => input.addEventListener('change', updatePageSelection));
+    ids.forEach((input) =>
+        input.addEventListener('change', updatePageSelection),
+    );
     updatePageSelection();
 }

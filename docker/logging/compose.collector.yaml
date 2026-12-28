@@ -1,29 +1,29 @@
 services:
-  log-collector:
-    image: fluent/fluent-bit:5.2.2@sha256:eea52a2acac36efb36a1c19b14adce3b739ac2fe75aaa1a2cb6947a314db4caa
-    command: ["-c", "/fluent-bit/etc/heji.conf"]
-    restart: unless-stopped
-    environment:
-      HEJI_LOG_BACKEND_HOST: "${HEJI_LOG_BACKEND_HOST:?set the site backend domain}"
-      HEJI_LOG_BACKEND_PORT: "${HEJI_LOG_BACKEND_PORT:-443}"
-      HEJI_LOG_INGEST_TOKEN: "${HEJI_LOG_INGEST_TOKEN:?set a site-specific token}"
-    extra_hosts:
-      - "${HEJI_LOG_BACKEND_HOST:?set the site backend domain}:${HEJI_LOG_BACKEND_ADDRESS:-host-gateway}"
-    ports:
-      - "127.0.0.1:${HEJI_LOG_FORWARD_PORT:?assign a unique local port per site}:24224"
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    tmpfs: ["/tmp"]
-    volumes:
-      - ./fluent-bit.conf:/fluent-bit/etc/heji.conf:ro
-      - "${HEJI_LOG_CA_FILE:?set the CA PEM for the backend}:/fluent-bit/etc/heji-ca.pem:ro"
-      - log-buffer:/buffers
-    logging:
-      driver: local
-      options:
-        max-size: "10m"
-        max-file: "3"
+    log-collector:
+        image: fluent/fluent-bit:5.2.2@sha256:eea52a2acac36efb36a1c19b14adce3b739ac2fe75aaa1a2cb6947a314db4caa
+        command: ['-c', '/fluent-bit/etc/heji.conf']
+        restart: unless-stopped
+        environment:
+            HEJI_LOG_BACKEND_HOST: '${HEJI_LOG_BACKEND_HOST:?set the site backend domain}'
+            HEJI_LOG_BACKEND_PORT: '${HEJI_LOG_BACKEND_PORT:-443}'
+            HEJI_LOG_INGEST_TOKEN: '${HEJI_LOG_INGEST_TOKEN:?set a site-specific token}'
+        extra_hosts:
+            - '${HEJI_LOG_BACKEND_HOST:?set the site backend domain}:${HEJI_LOG_BACKEND_ADDRESS:-host-gateway}'
+        ports:
+            - '127.0.0.1:${HEJI_LOG_FORWARD_PORT:?assign a unique local port per site}:24224'
+        read_only: true
+        cap_drop: [ALL]
+        security_opt: ['no-new-privileges:true']
+        tmpfs: ['/tmp']
+        volumes:
+            - ./fluent-bit.conf:/fluent-bit/etc/heji.conf:ro
+            - '${HEJI_LOG_CA_FILE:?set the CA PEM for the backend}:/fluent-bit/etc/heji-ca.pem:ro'
+            - log-buffer:/buffers
+        logging:
+            driver: local
+            options:
+                max-size: '10m'
+                max-file: '3'
 
 volumes:
-  log-buffer:
+    log-buffer:

@@ -5,10 +5,14 @@
     }
 
     const selectPage = form.querySelector('[data-select-page]');
-    const selections = [...form.querySelectorAll('input[name="selected_ids[]"]')];
+    const selections = [
+        ...form.querySelectorAll('input[name="selected_ids[]"]'),
+    ];
     if (selectPage instanceof HTMLInputElement && selections.length > 0) {
         const updateSelectPage = () => {
-            const count = selections.filter((checkbox) => checkbox.checked).length;
+            const count = selections.filter(
+                (checkbox) => checkbox.checked,
+            ).length;
             selectPage.checked = count === selections.length;
             selectPage.indeterminate = count > 0 && count < selections.length;
         };
@@ -35,8 +39,12 @@
             return;
         }
 
-        const fromInput = order.find((input) => input.value === from.dataset.categoryColumn);
-        const toInput = order.find((input) => input.value === to.dataset.categoryColumn);
+        const fromInput = order.find(
+            (input) => input.value === from.dataset.categoryColumn,
+        );
+        const toInput = order.find(
+            (input) => input.value === to.dataset.categoryColumn,
+        );
         if (headers.indexOf(from) < headers.indexOf(to)) {
             toInput.after(fromInput);
         } else {
@@ -53,7 +61,10 @@
         handle.addEventListener('keydown', (event) => {
             if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
                 event.preventDefault();
-                moveColumn(header, headers[index + (event.key === 'ArrowLeft' ? -1 : 1)]);
+                moveColumn(
+                    header,
+                    headers[index + (event.key === 'ArrowLeft' ? -1 : 1)],
+                );
             }
         });
         handle.addEventListener('pointerdown', (event) => {
@@ -64,7 +75,9 @@
         });
         handle.addEventListener('pointerup', (event) => {
             if (origin !== undefined && Math.abs(event.clientX - origin) >= 8) {
-                const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-category-column]');
+                const target = document
+                    .elementFromPoint(event.clientX, event.clientY)
+                    ?.closest('[data-category-column]');
                 moveColumn(header, target);
             }
             origin = undefined;
