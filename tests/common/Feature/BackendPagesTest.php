@@ -17,3 +17,46 @@ it('discovers new page permissions from backend route middleware', function () {
         app('router')->getRoutes()->remove($route);
     }
 });
+
+it('discovers named backend actions that use the developer middleware', function () {
+    $groups = BackendPages::groups();
+
+    expect(BackendPages::labels())
+        ->toHaveKeys([
+            'roles.index',
+            'roles.create',
+            'roles.edit',
+            'roles.delete',
+            'database-audit.index',
+            'database-audit.delete',
+            'database-backups.edit',
+            'server-status.network-test',
+        ])
+        ->and($groups[\App\common\Http\Controllers\BackendRoleController::class])
+        ->toHaveKey('roles.edit', 'Roles Edit');
+
+    expect(BackendPages::pages())
+        ->toHaveKey('roles')
+        ->and(BackendPages::pages()['roles']['label'])->toBe('角色与页面权限')
+        ->and(BackendPages::pages()['roles']['actions'])
+        ->toHaveKeys(['roles.index', 'roles.create', 'roles.edit', 'roles.delete']);
+
+    expect(BackendPages::pages()['database-audit']['actions'])
+        ->toHaveKeys(['database-audit.index', 'database-audit.delete'])
+        ->and(BackendPages::pages()['database-audit']['actions']['database-audit.index'])->toBe('查看')
+        ->and(BackendPages::pages()['database-audit']['actions']['database-audit.delete'])->toBe('删除');
+});
+
+it('uses an explicit backend permission when its route name differs', function () {
+    $route = Route::get('/permission-discovery-explicit', fn (): string => 'ok')
+        ->middleware('can:shop.backend.reports.inspect')
+        ->name('shop.backend.reports.read');
+
+    try {
+        expect(BackendPages::labels())
+            ->toHaveKey('reports.inspect', 'Reports Inspect')
+            ->not->toHaveKey('reports.read');
+    } finally {
+        app('router')->getRoutes()->remove($route);
+    }
+});
