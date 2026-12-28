@@ -1,11 +1,13 @@
 {
-    "$schema": "https://getcomposer.org/schema.json",
+    "$schema": "https://getcomposer.org",
     "name": "laravel/react-starter-kit",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Laravel 13 + React E-Commerce & Admin Platform",
     "keywords": [
         "laravel",
-        "framework"
+        "react",
+        "ecommerce",
+        "admin"
     ],
     "license": "MIT",
     "require": {
@@ -14,11 +16,21 @@
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.37.2",
         "laravel/framework": "^13.17",
+        "laravel/horizon": "^5.30",
+        "laravel/pulse": "^1.4",
+        "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",
-        "laravel/wayfinder": "^0.1.14"
+        "laravel/wayfinder": "^0.1.14",
+        "spatie/laravel-activitylog": "^4.10",
+        "spatie/laravel-backup": "^9.2",
+        "spatie/laravel-medialibrary": "^11.12",
+        "spatie/laravel-permission": "^6.16"
     },
     "require-dev": {
+        "barryvdh/laravel-ide-helper": "^3.5",
+        "brainmaestro/composer-git-hooks": "^3.0",
         "fakerphp/faker": "^1.24",
+        "fruitcake/laravel-debugbar": "^3.15",
         "larastan/larastan": "^3.9",
         "laravel/boost": "^2.2",
         "laravel/pail": "^1.2.5",
@@ -75,13 +87,23 @@
             "@types:check",
             "@php artisan test"
         ],
+        "deploy:optimize": [
+            "@php artisan config:cache",
+            "@php artisan event:cache",
+            "@php artisan route:cache",
+            "@php artisan wayfinder:generate"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
         ],
+        "post-install-cmd": [
+            "cghooks add --ignore-lock"
+        ],
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
-            "@php artisan boost:update --ansi"
+            "@php artisan boost:update --ansi",
+            "cghooks update"
         ],
         "post-root-package-install": [
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
@@ -97,10 +119,20 @@
     },
     "extra": {
         "laravel": {
-            "dont-discover": [],
+            "dont-discover": [
+                "barryvdh/laravel-ide-helper",
+                "fruitcake/laravel-debugbar"
+            ],
             "installer": {
                 "post-create-project": []
             }
+        },
+        "hooks": {
+            "pre-commit": [
+                "echo '正在执行 PHP 代码风格与静态类型检查...'",
+                "@php vendor/bin/pint --dirty --parallel",
+                "@php vendor/phpstan/phpstan/phpstan.phar analyse --configuration=phpstan.neon --memory-limit=1G"
+            ]
         }
     },
     "config": {
