@@ -133,7 +133,7 @@ it('filters and paginates, and only deletes the signed selected entries once', f
     $last = $entries->last();
     $url = $this->auditUrl;
 
-    $this->get($url.$filter)->assertOk()->assertSee('全选本页日志')->assertSee('查看日志 '.$last->id)
+    $this->get($url.$filter)->assertOk()->assertSee('全选本页日志')->assertSee('删除勾选日志')->assertDontSee('全选筛选结果并删除')->assertSee('查看日志 '.$last->id)
         ->assertDontSee('value="'.$first->id.'" aria-label="勾选日志', false);
     $this->get($url.$filter.'&page=2')->assertOk()->assertSee('查看日志 '.$first->id);
     $this->from($url.$filter)->post($url.'/delete/confirm', ['scope' => 'selected'])->assertRedirect($url.$filter)

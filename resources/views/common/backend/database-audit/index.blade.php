@@ -51,7 +51,6 @@
         @if ($entries->isNotEmpty())
             <div class="flex flex-wrap gap-3">
                 <button type="submit" name="scope" value="selected" class="min-h-11 rounded-md border border-input bg-card px-4 font-medium">删除勾选日志</button>
-                <button type="submit" name="scope" value="filtered" class="min-h-11 rounded-md border border-input bg-card px-4 font-medium">全选筛选结果并删除</button>
             </div>
         @endif
 
