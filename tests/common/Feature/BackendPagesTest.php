@@ -75,4 +75,7 @@ it('keeps permission checkboxes visible without depending on generated utility C
 
     $layoutScript = file_get_contents(public_path('common/js/backend-layout-v8.js'));
     expect($layoutScript)->toContain("element.querySelector('input, select, textarea, button')");
+
+    $styles = file_get_contents(resource_path('css/app.css'));
+    expect($styles)->toContain('position: sticky;')->toContain('top: 0;');
 });

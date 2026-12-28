@@ -391,7 +391,8 @@
     }
 
     .backend-sidebar {
-        position: relative;
+        position: sticky;
+        top: 0;
         z-index: 40;
         display: flex;
         height: 100vh;
@@ -402,6 +403,7 @@
         background: var(--backend-sidebar-bg);
         color: var(--backend-sidebar-text);
         border-right: 1px solid var(--backend-sidebar-border);
+        align-self: start;
     }
 
     .backend-sidebar-header {
