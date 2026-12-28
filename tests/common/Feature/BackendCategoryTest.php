@@ -2,9 +2,11 @@
 
 use App\common\Foundation\SiteProfile;
 use App\common\Models\BackendCategory;
+use App\common\Models\BackendRole;
 use App\Models\User;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -14,8 +16,14 @@ beforeEach(function () {
     $this->withoutVite();
     config(['heji.profile' => SiteProfile::ShopDev->value]);
     $this->categoriesUrl = 'https://shop.laravel.backend/categories';
-    $this->administrator = User::factory()->create();
-    $this->administrator->forceFill(['is_site_admin' => true])->save();
+
+    $this->categoryRole = BackendRole::query()->create([
+        'name' => 'Category regression operators',
+        'pages' => ['home', 'categories.index', 'categories.create', 'categories.edit', 'categories.delete', 'categories.download'],
+    ]);
+    $this->categoryOperator = User::factory()->create([
+        'backend_role_id' => $this->categoryRole->id,
+    ]);
 });
 
 it('protects categories on each backend host and exposes the navigation only there', function (SiteProfile $profile, string $module, ?string $frontend) {
@@ -30,7 +38,20 @@ it('protects categories on each backend host and exposes the navigation only the
     $this->patch($url.'/999', ['name' => 'Other', 'active' => true])->assertForbidden();
     $this->delete($url.'/999')->assertForbidden();
 
-    $this->actingAs($this->administrator)->get($url)
+    // The retired administrator flag must not confer any business access.
+    $legacy = User::factory()->create(['is_site_admin' => true]);
+    $this->actingAs($legacy)->get($url)->assertForbidden();
+    $this->get($url.'/create')->assertForbidden();
+    $this->post($url.'/download', ['operation' => 'selection'])->assertForbidden();
+
+    $operator = $this->categoryOperator->fresh();
+    expect($operator->id)->toBeGreaterThan(User::MANAGER_ID)
+        ->and($operator->is_site_admin)->toBeFalse()
+        ->and($operator->is_role_admin)->toBeFalse()
+        ->and(Gate::forUser($this->categoryOperator)->allows($module.'.developer'))->toBeFalse()
+        ->and(Gate::forUser($this->categoryOperator)->allows($module.'.roles.manage'))->toBeFalse();
+
+    $this->actingAs($this->categoryOperator)->get($url)
         ->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
         ->assertSee('分类管理')->assertSee('aria-current="page"', false);
     $this->get($url.'/create')->assertOk()->assertSee('新增分类');
@@ -45,7 +66,7 @@ it('protects categories on each backend host and exposes the navigation only the
 ]);
 
 it('creates, validates and updates categories through the normal forms', function () {
-    $this->actingAs($this->administrator);
+    $this->actingAs($this->categoryOperator);
     $this->from($this->categoriesUrl.'/create')
         ->post($this->categoriesUrl, ['name' => '', 'active' => 'x'])
         ->assertRedirect($this->categoriesUrl.'/create')->assertSessionHasErrors(['name', 'active']);
@@ -54,7 +75,6 @@ it('creates, validates and updates categories through the normal forms', functio
         ->assertStatus(303)->assertRedirect($this->categoriesUrl);
     $category = BackendCategory::query()->sole();
     expect($category->active)->toBeTrue()->and($category->id)->not->toBe(999);
-
     $this->get($this->categoriesUrl)->assertOk()
         ->assertSee('&lt;strong&gt;零食&lt;/strong&gt;', false)->assertDontSee('<strong>零食</strong>', false);
     $this->get($this->categoriesUrl.'/'.$category->id.'/edit')
@@ -63,7 +83,6 @@ it('creates, validates and updates categories through the normal forms', functio
     $this->patch($this->categoriesUrl.'/'.$category->id, ['name' => '零食', 'active' => '0'])
         ->assertStatus(303)->assertRedirect($this->categoriesUrl);
     expect($category->fresh()->name)->toBe('零食')->and($category->fresh()->active)->toBeFalse();
-
     $this->get($this->categoriesUrl.'/9223372036854775808/edit')->assertNotFound();
     $this->get($this->categoriesUrl.'/999/edit')->assertNotFound();
 });
@@ -73,22 +92,23 @@ it('requires an authorized unexpired confirmation before deleting the identified
     $path = '/categories/'.$category->id;
     $origin = 'https://shop.laravel.backend';
 
-    $this->actingAs($this->administrator);
+    $this->actingAs($this->categoryOperator);
     $this->delete($origin.$path)->assertForbidden();
     $confirmation = $this->get($origin.$path.'/delete')->assertOk()->assertSee('确定删除分类');
     $deleteUrl = $confirmation->viewData('deleteUrl');
     expect($deleteUrl)->toStartWith($path.'?');
     $this->assertDatabaseHas('backend_categories', ['id' => $category->id]);
 
-    $other = User::factory()->create();
-    $other->forceFill(['is_site_admin' => true])->save();
+    // Both accounts have the delete ability. The signature must still be
+    // bound to the original actor, not merely to a shared permission.
+    $other = User::factory()->create(['backend_role_id' => $this->categoryRole->id]);
+    expect(Gate::forUser($other)->allows('shop.backend.categories.delete'))->toBeTrue();
     $this->actingAs($other)->delete($origin.$deleteUrl)->assertForbidden();
-    $this->actingAs($this->administrator)->delete($origin.$deleteUrl.'&untrusted=1')->assertForbidden();
+    $this->actingAs($this->categoryOperator)->delete($origin.$deleteUrl.'&untrusted=1')->assertForbidden();
 
     config(['heji.profile' => SiteProfile::StockDev->value]);
     $this->delete('https://stock.laravel.backend'.$deleteUrl)->assertForbidden();
     config(['heji.profile' => SiteProfile::ShopDev->value]);
-
     $this->travel(11)->minutes();
     $this->delete($origin.$deleteUrl)->assertForbidden();
     $this->travelBack();
@@ -103,7 +123,7 @@ it('paginates, jumps, sorts both ways and applies literal filters for every colu
         BackendCategory::query()->create(['name' => $name, 'active' => $index % 2 === 0]);
     }
 
-    $this->actingAs($this->administrator);
+    $this->actingAs($this->categoryOperator);
     $post = fn (array $data) => $this->post($this->categoriesUrl.'/table', $data)->assertStatus(303);
     $list = fn () => $this->get($this->categoriesUrl)->assertOk()->viewData('rows');
 
@@ -116,17 +136,14 @@ it('paginates, jumps, sorts both ways and applies literal filters for every colu
     expect($list()->currentPage())->toBe(2);
     $post(['operation' => 'jump', 'page' => 99]);
     expect($list()->currentPage())->toBe(2);
-
     $post(['operation' => 'sort-name']);
     expect($list()->pluck('name')->all())->toBe(BackendCategory::query()->orderBy('name')->limit(5)->pluck('name')->all());
     $post(['operation' => 'sort-name']);
     expect($list()->pluck('name')->all())->toBe(BackendCategory::query()->orderByDesc('name')->limit(5)->pluck('name')->all());
-
     $post(['operation' => 'filter', 'name_filter' => '%_', 'per_page' => 10]);
     expect($list()->pluck('name')->all())->toBe(['100%_match'])->and($list()->perPage())->toBe(10);
     $post(['operation' => 'clear-name', 'name_filter' => str_repeat('x', 121), 'status_filter' => 'active']);
     expect($list()->pluck('name')->all())->not->toContain('100%_match')->and($list()->total())->toBe(4);
-
     $record = BackendCategory::query()->where('name', 'alpha-00')->sole();
     $post(['operation' => 'filter', 'id_filter' => $record->id, 'date_filter' => $record->updated_at->toDateString(), 'status_filter' => 'active']);
     expect($list()->pluck('name')->all())->toBe(['alpha-00']);
@@ -138,7 +155,7 @@ it('paginates, jumps, sorts both ways and applies literal filters for every colu
 
 it('keeps selections across pages and hides and restores the selected rows', function () {
     $records = collect(range(1, 7))->map(fn (int $i) => BackendCategory::query()->create(['name' => '分类 '.$i, 'active' => true]));
-    $this->actingAs($this->administrator);
+    $this->actingAs($this->categoryOperator);
     $post = fn (array $data) => $this->post($this->categoriesUrl.'/table', $data)->assertStatus(303);
     $list = fn () => $this->get($this->categoriesUrl)->assertOk()->viewData('rows');
 
@@ -148,14 +165,12 @@ it('keeps selections across pages and hides and restores the selected rows', fun
     expect($list()->currentPage())->toBe(2);
     $post(['operation' => 'selected', 'page_ids' => $list()->pluck('id')->all(), 'selected_ids' => [$second->id]]);
     expect($list()->pluck('id')->all())->toBe([$first->id, $second->id]);
-
     $post(['operation' => 'hide']);
     expect($list()->total())->toBe(0);
     $post(['operation' => 'hidden']);
     expect($list()->pluck('id')->all())->toBe([$first->id, $second->id]);
     $post(['operation' => 'show', 'page_ids' => [$first->id, $second->id], 'selected_ids' => [$second->id]]);
     expect($list()->pluck('id')->all())->toBe([$first->id]);
-
     $post(['operation' => 'visible']);
     expect($list()->total())->toBe(6);
     $post(['operation' => 'selected', 'page_ids' => [$second->id], 'selected_ids' => [$second->id]]);
@@ -174,13 +189,12 @@ it('exports selected visible data and column order across every page and escapes
     ]));
     $hidden = BackendCategory::query()->create(['name' => '隐藏测试', 'active' => true]);
     BackendCategory::query()->create(['name' => '停用测试', 'active' => false]);
-    $this->actingAs($this->administrator);
+    $this->actingAs($this->categoryOperator);
     $post = fn (array $data) => $this->post($this->categoriesUrl.'/table', $data)->assertStatus(303);
 
     $post(['operation' => 'hide', 'page_ids' => [$hidden->id], 'selected_ids' => [$hidden->id]]);
     $post(['operation' => 'filter', 'status_filter' => 'active']);
     $post(['operation' => 'columns', 'column_order' => ['active', 'updated_at', 'name', 'id'], 'visible_columns' => ['name', 'active']]);
-
     $response = $this->get($this->categoriesUrl)->assertOk();
     $html = HTMLDocument::createFromString($response->getContent() ?: '', overrideEncoding: 'UTF-8');
     expect($html->querySelector('th[data-category-column="active"] + th[data-category-column="name"]'))->not->toBeNull()
@@ -206,7 +220,7 @@ it('exports selected visible data and column order across every page and escapes
 });
 
 it('rejects forged sort columns, malformed row IDs, and invalid display columns', function () {
-    $this->actingAs($this->administrator);
+    $this->actingAs($this->categoryOperator);
     $this->postJson($this->categoriesUrl.'/table', ['operation' => 'sort-name;'])
         ->assertUnprocessable()->assertJsonValidationErrors('operation');
     $this->postJson($this->categoriesUrl.'/table', ['operation' => 'hide', 'selected_ids' => ['broken']])
@@ -225,3 +239,50 @@ it('can roll back and reapply the common category migration', function () {
     $migration->up();
     expect(Schema::hasColumns('backend_categories', ['id', 'name', 'active', 'created_at', 'updated_at']))->toBeTrue();
 });
+
+it('enforces read-only category permissions and immediately rejects revoked grants on each backend', function (SiteProfile $profile, string $module) {
+    config(['heji.profile' => $profile->value]);
+    $url = 'https://'.$module.'.laravel.backend/categories';
+    $category = BackendCategory::query()->create(['name' => '只读分类', 'active' => true]);
+    $path = $url.'/'.$category->id;
+
+    $role = BackendRole::query()->create([
+        'name' => 'Category regression readers',
+        'pages' => ['home', 'categories.index'],
+    ]);
+    $reader = User::factory()->create(['backend_role_id' => $role->id]);
+
+    $this->actingAs($reader)->get($url)->assertOk()
+        ->assertHeaderContains('Cache-Control', 'no-store')
+        ->assertSee('只读分类');
+    $this->post($url.'/table', ['operation' => 'filter', 'name_filter' => '只读'])->assertStatus(303);
+    $this->get($url.'/create')->assertForbidden();
+    $this->postJson($url, ['name' => '越权新增', 'active' => true])->assertForbidden();
+    $this->get($path.'/edit')->assertForbidden();
+    $this->patchJson($path, ['name' => '越权修改', 'active' => false])->assertForbidden();
+    $this->get($path.'/delete')->assertForbidden();
+    $this->deleteJson($path)->assertForbidden();
+    $this->postJson($url.'/download', ['operation' => 'selection'])->assertForbidden();
+
+    $this->assertDatabaseCount('backend_categories', 1);
+    expect($category->fresh()->name)->toBe('只读分类')
+        ->and($category->fresh()->active)->toBeTrue();
+
+    // A grant without the required category index ability is not effective.
+    $role->update(['pages' => ['home', 'categories.create', 'categories.edit', 'categories.delete', 'categories.download']]);
+    $this->get($url)->assertForbidden();
+    $this->postJson($url.'/table', ['operation' => 'filter'])->assertForbidden();
+    $this->postJson($url, ['name' => '越权新增', 'active' => true])->assertForbidden();
+    $this->patchJson($path, ['name' => '越权修改', 'active' => false])->assertForbidden();
+    $this->get($path.'/delete')->assertForbidden();
+    $this->deleteJson($path)->assertForbidden();
+    $this->postJson($url.'/download', ['operation' => 'selection'])->assertForbidden();
+
+    $this->assertDatabaseCount('backend_categories', 1);
+    expect($category->fresh()->name)->toBe('只读分类')
+        ->and($category->fresh()->active)->toBeTrue();
+})->with([
+    'shop' => [SiteProfile::ShopDev, 'shop'],
+    'stock' => [SiteProfile::StockDev, 'stock'],
+    'recipe' => [SiteProfile::RecipeDev, 'recipe'],
+]);

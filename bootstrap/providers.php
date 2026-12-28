@@ -1,13 +1,23 @@
 <?php
 
+use App\common\Providers\ModuleServiceProvider;
+use App\common\Providers\SiteAuthorizationServiceProvider;
+use App\common\Providers\SiteCacheProtectionServiceProvider;
+use App\common\Providers\SiteMigrationProtectionServiceProvider;
+use App\common\Providers\SiteQueueProtectionServiceProvider;
+use App\common\Providers\SiteWorkerProtectionServiceProvider;
+use App\Providers\AppServiceProvider;
+use App\Providers\FortifyServiceProvider;
+use App\Providers\HorizonServiceProvider;
+
 return [
-    App\Providers\AppServiceProvider::class,
-    App\Providers\FortifyServiceProvider::class,
-    App\Providers\HorizonServiceProvider::class,
-    App\common\Providers\ModuleServiceProvider::class,
-    App\common\Providers\SiteAuthorizationServiceProvider::class,
-    App\common\Providers\SiteCacheProtectionServiceProvider::class,
-    App\common\Providers\SiteMigrationProtectionServiceProvider::class,
-    App\common\Providers\SiteQueueProtectionServiceProvider::class,
-    App\common\Providers\SiteWorkerProtectionServiceProvider::class,
+    AppServiceProvider::class,
+    FortifyServiceProvider::class,
+    HorizonServiceProvider::class,
+    ModuleServiceProvider::class,
+    SiteAuthorizationServiceProvider::class,
+    SiteCacheProtectionServiceProvider::class,
+    SiteMigrationProtectionServiceProvider::class,
+    SiteQueueProtectionServiceProvider::class,
+    SiteWorkerProtectionServiceProvider::class,
 ];
