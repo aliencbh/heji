@@ -55,10 +55,10 @@
             "@php artisan dev"
         ],
         "lint": [
-            "pint --parallel"
+            "@php vendor/bin/pint --parallel"
         ],
         "lint:check": [
-            "pint --parallel --test"
+            "@php vendor/bin/pint --parallel --test"
         ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",

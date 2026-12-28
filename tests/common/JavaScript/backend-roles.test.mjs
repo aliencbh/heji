@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
-const source = readFileSync(new URL('../../../public/common/js/backend-roles.js', import.meta.url), 'utf8');
+const source = readFileSync(
+    new URL('../../../public/common/js/backend-roles.js', import.meta.url),
+    'utf8',
+);
 
 function control(initial = {}) {
     const listeners = new Map();
@@ -37,7 +40,8 @@ function load({ groups = [], forms = [], confirm = () => false } = {}) {
         document: {
             querySelectorAll(selector) {
                 if (selector === '[data-permission-group]') return groups;
-                if (selector === 'form[data-confirm-role-removal]') return forms;
+                if (selector === 'form[data-confirm-role-removal]')
+                    return forms;
                 throw new Error(`Unexpected selector: ${selector}`);
             },
         },
@@ -113,11 +117,15 @@ void test('confirmation errors fail closed', () => {
     });
 
     let cancelled = false;
-    assert.throws(() => row.form.emit('submit', {
-        preventDefault: () => {
-            cancelled = true;
-        },
-    }), /Dialog unavailable/);
+    assert.throws(
+        () =>
+            row.form.emit('submit', {
+                preventDefault: () => {
+                    cancelled = true;
+                },
+            }),
+        /Dialog unavailable/,
+    );
     assert.equal(cancelled, true);
 });
 void test('missing removal controls and pages without members do not break initialization', () => {

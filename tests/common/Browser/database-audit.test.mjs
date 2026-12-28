@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
-const source = readFileSync(new URL('../../../public/common/js/database-audit.js', import.meta.url), 'utf8');
+const source = readFileSync(
+    new URL('../../../public/common/js/database-audit.js', import.meta.url),
+    'utf8',
+);
 
 class Checkbox extends EventTarget {
     constructor(checked = false) {
