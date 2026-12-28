@@ -4,6 +4,7 @@ use App\common\Foundation\SiteProfile;
 use App\common\Models\BackendCategory;
 use App\common\Models\BackendRole;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
@@ -18,38 +19,57 @@ beforeEach(function () {
     config(['heji.profile' => SiteProfile::ShopDev->value]);
     $this->rolesUrl = 'https://shop.laravel.backend/roles';
     $this->developerRole = BackendRole::query()->where('system_key', BackendRole::DEVELOPER)->sole();
-    $this->adminRole = BackendRole::query()->where('system_key', BackendRole::ADMINISTRATOR)->sole();
-    $this->administrator = User::factory()->create();
-    $this->administrator->forceFill(['is_site_admin' => true])->save();
+    $this->managerRole = BackendRole::query()->where('name', '经理')->sole();
+    $this->businessRole = BackendRole::query()->where('name', '财务')->sole();
+    $this->warehouseRole = BackendRole::query()->where('name', '仓库')->sole();
+    $this->developer = User::factory()->create(['id' => User::DEVELOPER_ID]);
+    $this->manager = User::factory()->create([
+        'id' => User::MANAGER_ID,
+        'manager_confirmed_at' => now(),
+    ]);
+    $this->legacy = User::factory()->create(['is_site_admin' => true]);
 });
 
-function backendRoleDeveloper(): User
-{
-    return User::factory()->create(['id' => User::DEVELOPER_ID]);
-}
-
-it('lists the ten roles only for a verified developer on the matching backend', function (SiteProfile $profile, string $module, string $other, ?string $frontend) {
+it('lists the nine active roles for verified global managers only on the matching backend', function (SiteProfile $profile, string $module, string $other, ?string $frontend) {
     config(['heji.profile' => $profile->value]);
-    $url = 'https://'.$module.'.laravel.backend/roles';
-    $this->get($url)->assertRedirect('https://'.$module.'.laravel.backend/login');
-    $this->actingAs($this->administrator)->get($url)->assertForbidden();
-    $this->post($url, ['name' => '无权限'])->assertForbidden();
-    $this->patch($url.'/'.$this->adminRole->id, ['pages' => []])->assertForbidden();
-    $this->post($url.'/'.$this->adminRole->id.'/membership', ['username' => $this->administrator->username, 'operation' => 'assign'])->assertForbidden();
-    $this->get($url.'/'.$this->adminRole->id.'/delete')->assertForbidden();
-    $this->delete($url.'/'.$this->adminRole->id)->assertForbidden();
-    $this->get('https://'.$module.'.laravel.backend/')->assertOk()->assertDontSee('角色与页面权限');
+    $base = 'https://'.$module.'.laravel.backend';
+    $url = $base.'/roles';
+    $roleUrl = $url.'/'.$this->businessRole->id;
+    $this->get($url)->assertRedirect($base.'/login');
 
-    $developer = backendRoleDeveloper();
-    $this->actingAs($developer)->get($url)->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
-        ->assertSee('角色与页面权限')->assertSee('aria-current="page"', false)
-        ->assertSeeInOrder(['开发员', '管理员', '经理', '推广', '人事', '财务', '仓库', '物流', '清洁', '保安']);
-    $this->get('https://'.$other.'.laravel.backend/roles')->assertNotFound();
-    if ($frontend !== null) {
-        $this->get('https://'.$frontend.'/roles')->assertNotFound();
+    $this->actingAs($this->legacy)->get($url)->assertForbidden();
+    $this->post($url, ['name' => '无权限'])->assertForbidden();
+    $this->patch($roleUrl, ['pages' => []])->assertForbidden();
+    $this->post($roleUrl.'/membership', ['username' => $this->legacy->username, 'operation' => 'assign'])->assertForbidden();
+    $this->get($roleUrl.'/delete')->assertForbidden();
+    $this->delete($roleUrl)->assertForbidden();
+    $this->get($base.'/')->assertForbidden();
+
+    $this->businessRole->update(['pages' => ['home']]);
+    $this->legacy->forceFill(['backend_role_id' => $this->businessRole->id])->save();
+    $this->get($base.'/')->assertOk()->assertDontSee('角色与页面权限');
+    $this->get($url)->assertForbidden();
+
+    $expected = ['开发员', '经理', '推广', '人事', '财务', '仓库', '物流', '清洁', '保安'];
+    foreach ([$this->developer, $this->manager] as $actor) {
+        $response = $this->actingAs($actor)->get($url)->assertOk()
+            ->assertHeaderContains('Cache-Control', 'no-store')
+            ->assertSee('角色与页面权限')
+            ->assertSee('aria-current="page"', false)
+            ->assertSeeInOrder($expected);
+        expect($response->viewData('roles')->getCollection()->pluck('name')->all())->toBe($expected)
+            ->and(BackendRole::query()->where('system_key', 'administrator')->exists())->toBeFalse();
+        $this->get('https://'.$other.'.laravel.backend/roles')->assertNotFound();
+        if ($frontend !== null) {
+            $this->get('https://'.$frontend.'/roles')->assertNotFound();
+        }
     }
 
-    User::query()->whereKey($developer->id)->update(['email_verified_at' => null]);
+    $this->actingAs($this->manager)->get($base.'/database-audit')->assertForbidden();
+    User::query()->whereKey(User::MANAGER_ID)->update(['manager_confirmed_at' => null]);
+    $this->get($url)->assertForbidden();
+    $this->actingAs($this->developer);
+    User::query()->whereKey(User::DEVELOPER_ID)->update(['email_verified_at' => null]);
     $this->get($url)->assertForbidden();
 })->with([
     'shop' => [SiteProfile::ShopDev, 'shop', 'stock', 'shop.laravel.frontend'],
@@ -58,9 +78,11 @@ it('lists the ten roles only for a verified developer on the matching backend', 
 ]);
 
 it('creates roles and saves a controller-grouped permission list while validating input', function () {
-    $this->actingAs(backendRoleDeveloper());
-    $this->from($this->rolesUrl)->post($this->rolesUrl, ['name' => '管理员'])
-        ->assertRedirect($this->rolesUrl)->assertSessionHasErrors('name');
+    $this->actingAs($this->developer);
+    foreach (['管理员', '开发员', '经理', '财务'] as $reservedOrDuplicate) {
+        $this->from($this->rolesUrl)->post($this->rolesUrl, ['name' => $reservedOrDuplicate])
+            ->assertRedirect($this->rolesUrl)->assertSessionHasErrors('name');
+    }
 
     $name = '<em>客户运营</em>';
     $this->post($this->rolesUrl, ['name' => $name, 'system_key' => 'developer', 'pages' => ['home']])->assertStatus(303);
@@ -68,30 +90,45 @@ it('creates roles and saves a controller-grouped permission list while validatin
     $url = $this->rolesUrl.'/'.$role->id;
     expect($role->system_key)->toBeNull()->and($role->pages)->toBe([]);
 
-    $this->get($url)->assertOk()->assertSeeInOrder(['ViewController', 'BackendCategoryController'])
+    $response = $this->get($url)->assertOk()->assertSeeInOrder(['ViewController', 'BackendCategoryController'])
         ->assertSee('data-select-group', false)->assertSee('name="pages[]"', false)->assertSee('name="_token"', false)
         ->assertSee('登录账号')->assertSee('name="username"', false)->assertDontSee('name="email"', false)
         ->assertSee('&lt;em&gt;客户运营&lt;/em&gt;', false)->assertDontSee($name, false)
-        ->assertDontSee('value="roles.index"', false)->assertDontSee('value="developer"', false);
-    $this->from($url)->patch($url, ['pages' => ['home', 'home']])->assertSessionHasErrors('pages.0');
-    $this->patchJson($url, ['pages' => ['x' => 'home']])->assertUnprocessable()->assertJsonValidationErrors('pages');
-    $this->patchJson($url, ['pages' => ['developer', 'roles.index']])->assertUnprocessable()->assertJsonValidationErrors(['pages.0', 'pages.1']);
-    $this->patchJson($url, ['pages' => ['categories.delete']])->assertUnprocessable()->assertJsonValidationErrors('pages');
+        ->assertDontSee('value="roles.index"', false)->assertDontSee('value="developer"', false)
+        ->assertDontSee('value="roles.permissions"', false)->assertDontSee('value="database-audit.index"', false);
+
+    $revision = $response->viewData('permissionRevision');
+    expect($revision)->toMatch('/\A[0-9a-f]{64}\z/');
+    $this->from($url)->patch($url, ['pages' => ['home', 'home'], 'permission_revision' => $revision])
+        ->assertSessionHasErrors('pages.0');
+    $this->patchJson($url, ['pages' => ['x' => 'home'], 'permission_revision' => $revision])
+        ->assertUnprocessable()->assertJsonValidationErrors('pages');
+    $this->patchJson($url, ['pages' => ['developer', 'roles.index'], 'permission_revision' => $revision])
+        ->assertUnprocessable()->assertJsonValidationErrors(['pages.0', 'pages.1']);
+    $this->patchJson($url, ['pages' => ['categories.delete'], 'permission_revision' => $revision])
+        ->assertUnprocessable()->assertJsonValidationErrors('pages');
     expect($role->fresh()->pages)->toBe([]);
 
-    $this->patch($url, ['pages' => ['home', 'categories.index', 'categories.edit']])->assertStatus(303)->assertRedirect($url);
-    $this->get($url)->assertOk()->assertSee('value="categories.edit" checked', false)
-        ->assertDontSee('value="categories.delete" checked', false);
-    expect($role->fresh()->pages)->toBe(['home', 'categories.index', 'categories.edit']);
-    $this->patch($url)->assertStatus(303);
+    $selected = ['home', 'categories.index', 'categories.edit'];
+    $this->patch($url, ['pages' => $selected, 'permission_revision' => $revision])->assertStatus(303)->assertRedirect($url);
+    $response = $this->get($url)->assertOk();
+    $html = HTMLDocument::createFromString($response->getContent() ?: '', overrideEncoding: 'UTF-8');
+    expect($html->querySelector('input[name="pages[]"][value="categories.edit"][checked]'))->not->toBeNull()
+        ->and($html->querySelector('input[name="pages[]"][value="categories.delete"][checked]'))->toBeNull()
+        ->and($role->fresh()->pages)->toBe($selected);
+
+    $this->patchJson($url, ['pages' => [], 'permission_revision' => $revision])
+        ->assertUnprocessable()->assertJsonValidationErrors('permission_revision');
+    expect($role->fresh()->pages)->toBe($selected);
+    $this->patch($url, ['permission_revision' => $response->viewData('permissionRevision')])->assertStatus(303);
     expect($role->fresh()->pages)->toBe([]);
     $this->get($this->rolesUrl.'/'.Str::ulid())->assertNotFound();
     $this->get($this->rolesUrl.'/invalid-id')->assertNotFound();
 });
 
 it('enforces each page permission on its link and every corresponding endpoint', function () {
-    $this->actingAs(backendRoleDeveloper());
-    $role = BackendRole::query()->where('name', '经理')->sole();
+    $this->actingAs($this->developer);
+    $role = $this->businessRole;
     $roleUrl = $this->rolesUrl.'/'.$role->id;
     $role->update(['pages' => ['categories.index']]);
     $member = User::factory()->create();
@@ -132,28 +169,37 @@ it('enforces each page permission on its link and every corresponding endpoint',
 });
 
 it('replaces and removes roles by login username and uses fresh database authorization', function () {
-    $developer = backendRoleDeveloper();
-    $this->actingAs($developer);
+    $this->actingAs($this->developer);
     $member = User::factory()->create(['username' => 'member.ops-01']);
     $unverified = User::factory()->unverified()->create();
-    $manager = BackendRole::query()->where('name', '经理')->sole();
-    $warehouse = BackendRole::query()->where('name', '仓库')->sole();
-    $manager->update(['pages' => ['home']]);
-    $managerUrl = $this->rolesUrl.'/'.$manager->id.'/membership';
+    $role = $this->businessRole;
+    $warehouse = $this->warehouseRole;
+    $role->update(['pages' => ['home']]);
+    $warehouse->update(['pages' => []]);
+    $roleUrl = $this->rolesUrl.'/'.$role->id.'/membership';
     $warehouseUrl = $this->rolesUrl.'/'.$warehouse->id.'/membership';
-    $this->postJson($managerUrl, ['username' => '!', 'operation' => 'other'])
-        ->assertUnprocessable()->assertJsonValidationErrors(['username', 'operation']);
-    $this->postJson($managerUrl, ['email' => $member->email, 'operation' => 'assign'])
-        ->assertUnprocessable()->assertJsonValidationErrors('username');
 
-    foreach ([$unverified->username, $this->administrator->username, 'unknown-account', $member->email, str_repeat('a', 65)] as $username) {
-        $this->postJson($managerUrl, ['username' => $username, 'operation' => 'assign'])
+    $this->postJson($roleUrl, ['username' => '!', 'operation' => 'other'])
+        ->assertUnprocessable()->assertJsonValidationErrors(['username', 'operation']);
+    $this->postJson($roleUrl, ['email' => $member->email, 'operation' => 'assign'])
+        ->assertUnprocessable()->assertJsonValidationErrors('username');
+    foreach ([$unverified->username, $this->developer->username, $this->manager->username, 'unknown-account', $member->email, str_repeat('a', 65)] as $username) {
+        $this->postJson($roleUrl, ['username' => $username, 'operation' => 'assign'])
             ->assertUnprocessable()->assertJsonValidationErrors('username');
     }
-
     expect($member->fresh()->backend_role_id)->toBeNull();
+
+    // A historical flag does not make an account privileged or unmanageable.
+    $this->post($roleUrl, ['username' => $this->legacy->username, 'operation' => 'assign'])->assertStatus(303);
+    expect($this->legacy->fresh()->backend_role_id)->toBe($role->id)
+        ->and(Gate::forUser($this->legacy)->allows('shop.backend.home'))->toBeTrue()
+        ->and(Gate::forUser($this->legacy)->allows('shop.roles.manage'))->toBeFalse();
+    $this->post($roleUrl, ['username' => $this->legacy->username, 'operation' => 'remove'])->assertStatus(303);
+    expect($this->legacy->fresh()->backend_role_id)->toBeNull()
+        ->and(Gate::forUser($this->legacy)->allows('shop.backend.home'))->toBeFalse();
+
     $data = ['username' => '  MEMBER.OPS-01  '];
-    $this->post($managerUrl, $data + ['operation' => 'assign'])->assertStatus(303);
+    $this->post($roleUrl, $data + ['operation' => 'assign'])->assertStatus(303);
     expect($member->isFillable('backend_role_id'))->toBeFalse()
         ->and($member->fresh()->toArray())->not->toHaveKey('backend_role_id')
         ->and(Gate::forUser($member)->allows('shop.backend.home'))->toBeTrue()
@@ -161,62 +207,122 @@ it('replaces and removes roles by login username and uses fresh database authori
     $this->post($warehouseUrl, $data + ['operation' => 'assign'])->assertStatus(303);
     expect($member->fresh()->backend_role_id)->toBe($warehouse->id)
         ->and(Gate::forUser($member)->allows('shop.backend.home'))->toBeFalse();
-    $this->postJson($managerUrl, $data + ['operation' => 'remove'])->assertUnprocessable()->assertJsonValidationErrors('username');
+    $this->postJson($roleUrl, $data + ['operation' => 'remove'])->assertUnprocessable()->assertJsonValidationErrors('username');
     $this->post($warehouseUrl, $data + ['operation' => 'remove'])->assertStatus(303);
     expect($member->fresh()->backend_role_id)->toBeNull();
-
     $member->forceFill(['backend_role_id' => $this->developerRole->id, 'is_site_admin' => true]);
     expect(Gate::forUser($member)->allows('shop.developer'))->toBeFalse();
-    User::query()->whereKey($developer->id)->update(['email_verified_at' => null]);
-    expect(Gate::forUser($developer)->allows('shop.developer'))->toBeFalse();
+    User::query()->whereKey($this->developer->id)->update(['email_verified_at' => null]);
+    expect(Gate::forUser($this->developer)->allows('shop.developer'))->toBeFalse();
 });
 
 it('protects system roles and requires a valid confirmation before deleting a role and revoking membership', function () {
-    $developer = backendRoleDeveloper();
+    $developer = $this->developer;
     $this->actingAs($developer);
     $devUrl = $this->rolesUrl.'/'.$this->developerRole->id;
-    $adminUrl = $this->rolesUrl.'/'.$this->adminRole->id;
+    $managerUrl = $this->rolesUrl.'/'.$this->managerRole->id;
     $this->get($devUrl)->assertOk()->assertDontSee('name="pages[]"', false);
     $this->patch($devUrl, ['pages' => ['home']])->assertForbidden();
-    $this->post($devUrl.'/membership', ['username' => $this->administrator->username, 'operation' => 'assign'])->assertForbidden();
+    $this->post($devUrl.'/membership', ['username' => $this->legacy->username, 'operation' => 'assign'])->assertForbidden();
     $this->get($devUrl.'/delete')->assertForbidden();
-    $this->get($adminUrl.'/delete')->assertForbidden();
-    $this->postJson($adminUrl.'/membership', ['username' => $developer->username, 'operation' => 'assign'])
-        ->assertUnprocessable()->assertJsonValidationErrors('username');
-    $this->patch($adminUrl, ['pages' => ['home']])->assertStatus(303);
-    expect(Gate::forUser($this->administrator)->allows('shop.backend.home'))->toBeTrue()
-        ->and(Gate::forUser($this->administrator)->allows('shop.backend.categories.index'))->toBeFalse();
+    $this->get($managerUrl.'/delete')->assertForbidden();
+    foreach ([$developer, $this->manager] as $reserved) {
+        $this->postJson($managerUrl.'/membership', ['username' => $reserved->username, 'operation' => 'assign'])
+            ->assertUnprocessable()->assertJsonValidationErrors('username');
+    }
+    $managerRevision = $this->get($managerUrl)->assertOk()->viewData('permissionRevision');
+    $this->patch($managerUrl, ['pages' => ['home'], 'permission_revision' => $managerRevision])->assertStatus(303);
+    expect($this->managerRole->fresh()->pages)->toBe(['home'])
+        ->and(Gate::forUser($this->manager)->allows('shop.developer'))->toBeFalse()
+        ->and(Gate::forUser($this->legacy)->allows('shop.backend.home'))->toBeFalse();
 
-    $role = BackendRole::query()->where('name', '经理')->sole();
-    $member = User::factory()->create(['backend_role_id' => $role->id]);
+    $role = $this->businessRole;
+    $role->update(['pages' => ['home']]);
+    $member = User::factory()->create(['backend_role_id' => $role->id, 'is_role_admin' => true]);
     $url = $this->rolesUrl.'/'.$role->id;
     $base = 'https://shop.laravel.backend';
     $confirm = $this->get($url.'/delete')->assertOk()->assertSee('确认删除')->viewData('deleteUrl');
     $this->delete($url)->assertForbidden();
-    $this->actingAs($this->administrator)->delete($base.$confirm)->assertForbidden();
+    $this->actingAs($this->legacy)->delete($base.$confirm)->assertForbidden();
+    $this->actingAs($this->manager)->delete($base.$confirm)->assertForbidden();
     $this->actingAs($developer);
     config(['heji.profile' => SiteProfile::Shop->value]);
     $this->delete($base.$confirm)->assertForbidden();
     config(['heji.profile' => SiteProfile::ShopDev->value]);
     $this->travel(11)->minutes();
-    $this->delete($base.$confirm)->assertForbidden();
-    $this->travelBack();
+    try {
+        $this->delete($base.$confirm)->assertForbidden();
+    } finally {
+        $this->travelBack();
+    }
 
-    $forged = URL::temporarySignedRoute('shop.backend.roles.destroy', now()->addMinute(), [
-        'role' => $this->adminRole->id, 'confirmed_by' => $developer->id, 'confirmed_profile' => 'shop.dev',
-    ], absolute: false);
-    $this->delete($base.$forged)->assertForbidden();
+    foreach ([$this->developerRole, $this->managerRole] as $protectedRole) {
+        $forged = URL::temporarySignedRoute('shop.backend.roles.destroy', now()->addMinute(), [
+            'role' => $protectedRole->id, 'confirmed_by' => $developer->id, 'confirmed_profile' => 'shop.dev',
+            'deletion_revision' => str_repeat('0', 64),
+        ], absolute: false);
+        $this->delete($base.$forged)->assertForbidden();
+        $this->assertModelExists($protectedRole);
+    }
+
+    // A valid signature becomes stale when the underlying role changes.
+    $role->update(['pages' => ['home', 'categories.index']]);
+    $this->delete($base.$confirm)->assertStatus(409);
+    $this->assertModelExists($role);
+    expect($member->fresh()->backend_role_id)->toBe($role->id);
+    $confirm = $this->get($url.'/delete')->assertOk()->viewData('deleteUrl');
     $this->delete($base.$confirm)->assertStatus(303)->assertRedirect($this->rolesUrl);
     $this->assertModelMissing($role);
-    expect($member->fresh()->backend_role_id)->toBeNull();
+    $this->assertModelExists($member);
+    expect($member->fresh()->backend_role_id)->toBeNull()
+        ->and($member->fresh()->is_role_admin)->toBeFalse()
+        ->and(Gate::forUser($member)->allows('shop.backend.home'))->toBeFalse();
     $this->delete($base.$confirm)->assertNotFound();
 });
 
-it('reapplies the role migration and preserves existing users and administrator access', function () {
-    $migration = require database_path('common/migrations/2026_12_27_000002_create_backend_roles_table.php');
-    $migration->down();
-    expect(Schema::hasTable('backend_roles'))->toBeFalse()->and(Schema::hasColumn('users', 'backend_role_id'))->toBeFalse();
+it('reapplies the administrator retirement migration and preserves users without restoring retired access', function () {
+    // Do not roll the initial role migration back out of order: later security
+    // migrations depend on its schema. Exercise the current retirement upgrade
+    // with legacy data inside the isolated RefreshDatabase test transaction.
+    $retired = new BackendRole;
+    $retired->forceFill([
+        'name' => '管理员',
+        'system_key' => 'administrator',
+        'pages' => ['home', 'categories.index'],
+    ])->save();
+    $explicit = User::factory()->create(['backend_role_id' => $retired->id]);
+    $this->businessRole->update(['pages' => ['home', 'categories.index']]);
+    $member = User::factory()->create([
+        'backend_role_id' => $this->businessRole->id,
+        'is_role_admin' => true,
+        'is_site_admin' => true,
+    ]);
+    $usersBefore = User::query()->orderBy('id')->pluck('email', 'id')->all();
+    $rolesBefore = BackendRole::query()->where('id', '<>', $retired->id)->orderBy('id')->pluck('name', 'id')->all();
+
+    $migration = require database_path('common/migrations/2026_12_28_235900_retire_builtin_administrator_role.php');
     $migration->up();
-    expect(BackendRole::query()->count())->toBe(10)->and($this->administrator->fresh()->backend_role_id)->toBeNull();
-    $this->actingAs($this->administrator)->get('https://shop.laravel.backend/categories')->assertOk();
+    $migration->up();
+
+    expect(Schema::hasTable('backend_roles'))->toBeTrue()
+        ->and(Schema::hasColumn('users', 'backend_role_id'))->toBeTrue()
+        ->and(BackendRole::query()->count())->toBe(9)
+        ->and(BackendRole::query()->orderBy('id')->pluck('name', 'id')->all())->toBe($rolesBefore)
+        ->and(User::query()->orderBy('id')->pluck('email', 'id')->all())->toBe($usersBefore)
+        ->and(User::query()->where('is_site_admin', true)->exists())->toBeFalse()
+        ->and($explicit->fresh()->backend_role_id)->toBeNull()
+        ->and($this->legacy->fresh()->backend_role_id)->toBeNull()
+        ->and($member->fresh()->backend_role_id)->toBe($this->businessRole->id)
+        ->and($member->fresh()->is_role_admin)->toBeTrue();
+    $this->assertModelMissing($retired);
+    expect(fn () => $migration->down())->toThrow(RuntimeException::class);
+    expect(BackendRole::query()->where('system_key', 'administrator')->exists())->toBeFalse();
+
+    foreach ([$explicit, $this->legacy] as $account) {
+        $this->actingAs($account)->get('https://shop.laravel.backend/categories')->assertForbidden();
+    }
+    $this->actingAs($member)->get('https://shop.laravel.backend/categories')->assertOk();
+    $this->actingAs($this->developer)->get($this->rolesUrl)->assertOk();
+    $this->actingAs($this->manager)->get($this->rolesUrl)->assertOk();
+    $this->get('https://shop.laravel.backend/database-audit')->assertForbidden();
 });
