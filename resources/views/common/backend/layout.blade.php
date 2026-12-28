@@ -319,6 +319,27 @@
                     }
                 });
 
+                const persistSidebarState = () => {
+                    if (shell.dataset.sidebarUserClicked !== 'true') {
+                        return;
+                    }
+
+                    try {
+                        window.localStorage.setItem(interactionKey, 'true');
+                        window.localStorage.setItem(
+                            storageKey,
+                            shell.dataset.sidebarCollapsed === 'true'
+                                ? 'collapsed'
+                                : 'expanded',
+                        );
+                    } catch (error) {
+                        // Local storage can be unavailable in privacy-restricted browsers.
+                    }
+                };
+
+                window.addEventListener('pagehide', persistSidebarState);
+                window.addEventListener('beforeunload', persistSidebarState);
+
                 apply();
             })();
         </script>
