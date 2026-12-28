@@ -43,9 +43,24 @@ final class BackendRoleController extends Controller
 
     public function edit(Request $request, string $role): View
     {
+        $record = BackendRole::query()->findOrFail($role);
+
+        // Only list explicit memberships that this page is allowed to manage.
+        $members = $record->system_key === BackendRole::DEVELOPER
+            ? null
+            : User::query()
+                ->where('backend_role_id', $record->id)
+                ->where('id', '<>', User::DEVELOPER_ID)
+                ->where('is_site_admin', false)
+                ->whereNotNull('username')
+                ->orderBy('username')
+                ->orderBy('id')
+                ->paginate(25, ['id', 'username'], 'members_page');
+
         return view('common::backend.roles.edit', [
             ...$this->viewData($request),
-            'role' => BackendRole::query()->findOrFail($role),
+            'role' => $record,
+            'members' => $members,
         ]);
     }
 
@@ -53,7 +68,6 @@ final class BackendRoleController extends Controller
     {
         $record = BackendRole::query()->findOrFail($role);
         abort_if($record->system_key === BackendRole::DEVELOPER, 403);
-
         $pages = array_keys(BackendPages::labels());
         $data = $request->validate([
             'pages' => ['sometimes', 'array', 'list', 'max:'.count($pages)],
@@ -61,7 +75,6 @@ final class BackendRoleController extends Controller
         ]);
         $selected = $data['pages'] ?? [];
         $categoryPages = array_keys(BackendPages::groups()[BackendCategoryController::class] ?? []);
-
         if (! in_array('categories.index', $selected, true) && array_intersect($selected, $categoryPages) !== []) {
             throw ValidationException::withMessages(['pages' => '分配分类操作前，请先勾选分类管理。']);
         }
@@ -77,21 +90,27 @@ final class BackendRoleController extends Controller
         $data = $request->validate([
             'username' => $this->usernameFormatRules(),
             'operation' => ['required', 'string', Rule::in(['assign', 'remove'])],
+            'account_id' => ['sometimes', 'required', 'integer', 'min:1'],
         ]);
 
         DB::transaction(function () use ($data, $role): void {
             $record = BackendRole::query()->lockForUpdate()->findOrFail($role);
             abort_if($record->system_key === BackendRole::DEVELOPER, 403);
 
-            $account = User::query()
-                ->where('username', Str::lower($data['username']))
-                ->lockForUpdate()
-                ->first();
+            $accountQuery = User::query()
+                ->where('username', Str::lower($data['username']));
+
+            // Row removals bind both identifiers so a stale username cannot
+            // accidentally remove the role from a different account.
+            if ($data['operation'] === 'remove' && isset($data['account_id'])) {
+                $accountQuery->whereKey($data['account_id']);
+            }
+
+            $account = $accountQuery->lockForUpdate()->first();
 
             if ($account === null || $account->id === User::DEVELOPER_ID || $account->is_site_admin) {
                 throw ValidationException::withMessages(['username' => '找不到可通过此页面调整角色的账号。']);
             }
-
             if ($data['operation'] === 'remove') {
                 if ($account->backend_role_id !== $record->id) {
                     throw ValidationException::withMessages(['username' => '此账号没有当前角色。']);
@@ -105,7 +124,6 @@ final class BackendRoleController extends Controller
             if ($account->email_verified_at === null) {
                 throw ValidationException::withMessages(['username' => '请先完成账号邮箱验证。']);
             }
-
             $account->forceFill(['backend_role_id' => $record->id])->save();
         }, attempts: 3);
 
