@@ -7,6 +7,7 @@ use App\common\Services\DatabaseBackupException;
 use App\common\Services\DatabaseBackupManager;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use LogicException;
+use ValueError;
 
 final class DatabaseBackupController extends Controller
 {
@@ -130,7 +132,8 @@ final class DatabaseBackupController extends Controller
         ];
     }
 
-    /** @param array{from?: string|null, to?: string|null} $filter
+    /**
+     * @param  array{from?: string|null, to?: string|null}  $filter
      * @return array{CarbonImmutable|null, CarbonImmutable|null}
      */
     private function dateRange(array $filter): array
@@ -150,8 +153,13 @@ final class DatabaseBackupController extends Controller
             return null;
         }
 
-        $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
-        if ($date === false) {
+        try {
+            $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
+        } catch (InvalidFormatException|ValueError) {
+            throw ValidationException::withMessages(['date' => '日期格式无效。']);
+        }
+
+        if ($date === null || $date->format('Y-m-d') !== $value) {
             throw ValidationException::withMessages(['date' => '日期格式无效。']);
         }
 

@@ -5,6 +5,7 @@ namespace App\common\Services;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
+use InvalidArgumentException;
 use Throwable;
 
 final class ServerStatusService
@@ -29,7 +30,7 @@ final class ServerStatusService
     public function payload(int $bytes): string
     {
         if ($bytes < 16_384 || $bytes > 1_048_576) {
-            throw new \InvalidArgumentException('网络测速大小超出允许范围。');
+            throw new InvalidArgumentException('网络测速大小超出允许范围。');
         }
 
         return str_repeat('0', $bytes);
@@ -41,10 +42,21 @@ final class ServerStatusService
         $load = function_exists('sys_getloadavg') ? sys_getloadavg() : false;
 
         return [
-            'load_1m' => is_array($load) && isset($load[0]) ? (float) $load[0] : null,
-            'load_5m' => is_array($load) && isset($load[1]) ? (float) $load[1] : null,
-            'load_15m' => is_array($load) && isset($load[2]) ? (float) $load[2] : null,
+            ...$this->cpuLoads($load),
             'cores' => $this->cpuCores(),
+        ];
+    }
+
+    /**
+     * @param  array{float, float, float}|false  $load
+     * @return array{load_1m: float|null, load_5m: float|null, load_15m: float|null}
+     */
+    private function cpuLoads(array|false $load): array
+    {
+        return [
+            'load_1m' => $load === false ? null : $load[0],
+            'load_5m' => $load === false ? null : $load[1],
+            'load_15m' => $load === false ? null : $load[2],
         ];
     }
 
@@ -71,11 +83,16 @@ final class ServerStatusService
     /** @return array{total_bytes: int|null, free_bytes: int|null, used_percent: float|null} */
     private function disk(): array
     {
-        $total = @disk_total_space(base_path());
-        $free = @disk_free_space(base_path());
-        if ((! is_float($total) && ! is_int($total))
-            || (! is_float($free) && ! is_int($free))
-            || $total <= 0) {
+        return $this->diskMetrics(
+            @disk_total_space(base_path()),
+            @disk_free_space(base_path()),
+        );
+    }
+
+    /** @return array{total_bytes: int|null, free_bytes: int|null, used_percent: float|null} */
+    private function diskMetrics(float|false $total, float|false $free): array
+    {
+        if ($total === false || $free === false || $total < 1) {
             return ['total_bytes' => null, 'free_bytes' => null, 'used_percent' => null];
         }
 

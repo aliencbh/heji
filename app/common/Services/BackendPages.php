@@ -48,12 +48,12 @@ final class BackendPages
         ],
     ];
 
-    /** @return array<class-string, array<string, string>> */
+    /** @return array<string, array<string, string>> */
     public static function groups(): array
     {
         $groups = self::GROUPS;
 
-        foreach (Route::getRoutes() as $route) {
+        foreach (Route::getRoutes()->getRoutes() as $route) {
             $permission = self::permissionFromRoute($route);
             if ($permission === null) {
                 continue;
@@ -73,11 +73,10 @@ final class BackendPages
         return array_merge(...array_values(self::groups()));
     }
 
-    /** @return array<string, array{label: string, controller: class-string, actions: array<string, string>}> */
+    /** @return array<string, array{label: string, controller: string, actions: array<string, string>}> */
     public static function pages(): array
     {
         $pages = [];
-
         foreach (self::groups() as $controller => $permissions) {
             foreach ($permissions as $permission => $label) {
                 $page = str_contains($permission, '.') ? Str::before($permission, '.') : $permission;
@@ -128,7 +127,6 @@ final class BackendPages
     private static function controllerFor(RouteDefinition $route): string
     {
         $controller = $route->getAction('controller');
-
         if ($controller instanceof Closure) {
             return ViewController::class;
         }

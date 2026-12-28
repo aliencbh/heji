@@ -13,7 +13,11 @@ use Illuminate\Validation\ValidationException;
 
 final class RoleMemberships
 {
-    /** Only the current role's login names and administrator flags are needed. */
+    /**
+     * Only the current role's login names and administrator flags are needed.
+     *
+     * @return LengthAwarePaginator<int, User>
+     */
     public function members(User $actor, string $module, BackendRole $role): LengthAwarePaginator
     {
         Gate::forUser($actor)->authorize($module.'.roles.membership', [$role->id]);

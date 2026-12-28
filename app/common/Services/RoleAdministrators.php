@@ -18,6 +18,7 @@ final class RoleAdministrators
         return $role->exists && $role->system_key === null && $role->name !== '经理';
     }
 
+    /** @return LengthAwarePaginator<int, User> */
     public function members(BackendRole $role): LengthAwarePaginator
     {
         abort_unless($this->eligible($role), 403);

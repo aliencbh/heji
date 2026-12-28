@@ -68,7 +68,9 @@ final class RolePermissions
             })->lockForUpdate()->findOrFail($roleId);
             abort_unless($role->system_key === null, 403);
 
-            $freshActor = User::query()->lockForUpdate()->find($actor->getOriginal('id'));
+            $actorId = $actor->getOriginal('id');
+            abort_unless(is_int($actorId) && $actorId > 0, 403);
+            $freshActor = User::query()->whereKey($actorId)->lockForUpdate()->first();
             abort_if($freshActor === null, 403);
             Gate::forUser($freshActor)->authorize($ability, [$roleId]);
 
