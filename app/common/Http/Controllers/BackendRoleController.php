@@ -108,6 +108,10 @@ final class BackendRoleController extends Controller
 
             $account = $accountQuery->lockForUpdate()->first();
 
+            if ($data['operation'] === 'assign' && $account === null) {
+                throw ValidationException::withMessages(['username' => '找不到账号']);
+            }
+
             if ($account === null || $account->id === User::DEVELOPER_ID || $account->is_site_admin) {
                 throw ValidationException::withMessages(['username' => '找不到可通过此页面调整角色的账号。']);
             }

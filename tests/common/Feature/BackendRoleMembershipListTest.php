@@ -17,8 +17,13 @@ beforeEach(function () {
     $this->developerRole = BackendRole::query()->where('system_key', BackendRole::DEVELOPER)->sole();
     $this->rolesUrl = 'https://shop.laravel.backend/roles';
 
-    $this->ordinary = User::factory()->create(['username' => 'role-list-ordinary']);
-    $this->developer = User::factory()->create(['id' => User::DEVELOPER_ID]);
+    $first = User::factory()->create();
+    $this->developer = $first->id === User::DEVELOPER_ID
+        ? $first
+        : User::factory()->create(['id' => User::DEVELOPER_ID]);
+    $this->ordinary = $first->is($this->developer)
+        ? User::factory()->create(['username' => 'role-list-ordinary'])
+        : $first;
 });
 
 it('lists only manageable explicit members with separate csrf protected row forms on each backend', function (SiteProfile $profile, string $module, string $other) {
@@ -190,7 +195,9 @@ it('rejects mismatched account identifiers invalid identifiers and stale role me
 
     $this->actingAs($this->developer)
         ->postJson($url, $payload + ['account_id' => $other->id])
-        ->assertUnprocessable()->assertJsonValidationErrors('username');
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('username')
+        ->assertJsonPath('errors.username.0', '找不到可通过此页面调整角色的账号。');
 
     foreach ([0, -1, 'not-an-id', [$member->id]] as $invalid) {
         $this->postJson($url, $payload + ['account_id' => $invalid])
@@ -229,4 +236,73 @@ it('rejects unauthorized row removal and protects privileged accounts', function
 
     expect($member->fresh()->backend_role_id)->toBe($this->manager->id)
         ->and($protected->fresh()->backend_role_id)->toBe($this->manager->id);
+});
+
+it('shows the exact missing account message for assignment on every backend', function (SiteProfile $profile, string $module) {
+    config(['heji.profile' => $profile->value]);
+    $url = 'https://'.$module.'.laravel.backend/roles/'.$this->manager->id;
+    $missing = 'missing-role-account';
+    $payload = ['username' => $missing, 'operation' => 'assign'];
+
+    $this->assertDatabaseMissing('users', ['username' => $missing]);
+    $before = User::query()->orderBy('id')->pluck('backend_role_id', 'id')->all();
+
+    $this->actingAs($this->developer)
+        ->from($url)
+        ->post($url.'/membership', $payload)
+        ->assertRedirect($url)
+        ->assertSessionHasErrors(['username' => '找不到账号']);
+
+    $this->get($url)
+        ->assertOk()
+        ->assertSee('找不到账号')
+        ->assertDontSee('找不到可通过此页面调整角色的账号。');
+
+    $this->postJson($url.'/membership', $payload)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('username')
+        ->assertJsonPath('errors.username.0', '找不到账号');
+
+    expect(User::query()->orderBy('id')->pluck('backend_role_id', 'id')->all())->toBe($before);
+    $this->assertDatabaseMissing('users', ['username' => $missing]);
+})->with([
+    'shop' => [SiteProfile::ShopDev, 'shop'],
+    'stock' => [SiteProfile::StockDev, 'stock'],
+    'recipe' => [SiteProfile::RecipeDev, 'recipe'],
+]);
+
+it('preserves protected account and unverified email messages during assignment', function () {
+    $protected = User::factory()->create([
+        'username' => 'role-protected-admin',
+        'is_site_admin' => true,
+    ]);
+    $unverified = User::factory()->unverified()->create(['username' => 'role-unverified']);
+    $url = $this->rolesUrl.'/'.$this->manager->id.'/membership';
+    $before = User::query()->orderBy('id')->pluck('backend_role_id', 'id')->all();
+
+    $this->actingAs($this->developer);
+
+    foreach ([$this->developer, $protected] as $account) {
+        $this->postJson($url, ['username' => $account->username, 'operation' => 'assign'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('username')
+            ->assertJsonPath('errors.username.0', '找不到可通过此页面调整角色的账号。');
+    }
+
+    $this->postJson($url, ['username' => $unverified->username, 'operation' => 'assign'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('username')
+        ->assertJsonPath('errors.username.0', '请先完成账号邮箱验证。');
+
+    expect(User::query()->orderBy('id')->pluck('backend_role_id', 'id')->all())->toBe($before);
+});
+
+it('does not disclose account lookup results to unauthorized users', function () {
+    $url = $this->rolesUrl.'/'.$this->manager->id.'/membership';
+    $payload = ['username' => 'missing-role-account', 'operation' => 'assign'];
+
+    $this->actingAs($this->ordinary)
+        ->postJson($url, $payload)
+        ->assertForbidden()
+        ->assertDontSee('找不到账号');
 });
