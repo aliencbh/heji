@@ -2,7 +2,6 @@
 
 use App\common\Foundation\SiteProfile;
 use App\common\Models\BackendDatabaseBackup;
-use App\common\Services\DatabaseBackupDumper;
 use App\common\Services\DatabaseBackupException;
 use App\common\Services\DatabaseBackupManager;
 use App\common\Services\PgDumpDatabaseBackupDumper;

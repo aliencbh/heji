@@ -5,6 +5,7 @@ use App\common\Models\BackendRole;
 use App\common\Services\BackendPages;
 use App\common\Services\RoleMemberships;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -54,7 +55,7 @@ it('shows the correct member list and removal controls for each authorized ident
             ->assertSee('分配此角色')->assertSee('已分配账号')->assertSee('共 3 个账号')
             ->assertHeaderContains('Cache-Control', 'no-store');
 
-        $html = \Dom\HTMLDocument::createFromString($response->getContent() ?: '', overrideEncoding: 'UTF-8');
+        $html = HTMLDocument::createFromString($response->getContent() ?: '', overrideEncoding: 'UTF-8');
         $main = $html->querySelector('main#backend-content');
         $section = $main->querySelector('section[aria-labelledby="backend-role-members-heading"]');
         expect($section)->not->toBeNull()

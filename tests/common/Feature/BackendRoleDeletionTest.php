@@ -5,6 +5,7 @@ use App\common\Models\BackendRole;
 use App\common\Services\BackendAccess;
 use App\common\Services\RoleAdministrators;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -85,7 +86,7 @@ it('deletes only the selected business role and immediately revokes its grants w
         ->and($confirmation->viewData('administratorCount'))->toBe(2);
 
     $signed = $confirmation->viewData('deleteUrl');
-    $html = \Dom\HTMLDocument::createFromString($confirmation->getContent() ?: '', overrideEncoding: 'UTF-8');
+    $html = HTMLDocument::createFromString($confirmation->getContent() ?: '', overrideEncoding: 'UTF-8');
     $form = $html->querySelector('main#backend-content form');
     expect($form)->not->toBeNull()
         ->and($form->getAttribute('method'))->toBe('POST')
@@ -387,7 +388,6 @@ it('escapes the name of a role with no members and keeps deletion routes gated s
             ->and($destroy->locksFor())->toBeGreaterThan(0);
     }
 });
-
 
 it('requires a fresh signed confirmation whenever the role permission or membership state differs on every backend', function (SiteProfile $profile, string $module) {
     config(['heji.profile' => $profile->value]);

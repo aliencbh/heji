@@ -2,10 +2,11 @@
 
 use App\common\Foundation\SiteProfile;
 use App\common\Models\BackendRole;
+use App\common\Services\BackendPages;
 use App\common\Services\RoleAdministrators;
 use App\common\Services\RolePermissions;
-use App\common\Services\BackendPages;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,7 +58,7 @@ it('appoints multiple administrators independently and revokes only the selected
     $response = $this->get($url)->assertOk()->assertSee('共 2 个账号')
         ->assertSeeInOrder([$this->first->username, $this->second->username])
         ->assertDontSee($this->first->email)->assertDontSee($this->second->email);
-    $html = \Dom\HTMLDocument::createFromString($response->getContent() ?: '', overrideEncoding: 'UTF-8');
+    $html = HTMLDocument::createFromString($response->getContent() ?: '', overrideEncoding: 'UTF-8');
     expect($html->querySelectorAll('main form input[name="account_id"]')->length)->toBe(2)
         ->and($html->querySelectorAll('main form input[name="_token"]')->length)->toBe(3);
 
@@ -110,7 +111,7 @@ it('shows only the own role and view button to every administrator and no entry 
             ->assertDontSee('角色管理员')->assertDontSee('aria-label="删除 ', false);
 
         expect($response->viewData('roles')->getCollection()->pluck('id')->all())->toBe([$this->role->id]);
-        $html = \Dom\HTMLDocument::createFromString($response->getContent() ?: '', overrideEncoding: 'UTF-8');
+        $html = HTMLDocument::createFromString($response->getContent() ?: '', overrideEncoding: 'UTF-8');
         expect($html->querySelectorAll('main ul[role="list"] > li')->length)->toBe(1)
             ->and($html->querySelectorAll('main ul[role="list"] > li a')->length)->toBe(1)
             ->and($html->querySelector('main ul[role="list"] > li a')->getAttribute('href'))->toBe($path)
@@ -124,7 +125,7 @@ it('shows only the own role and view button to every administrator and no entry 
 
         // The sidebar displays the signed-in account. The member list may
         // expose own-role login names only, never other members' emails.
-        $detailHtml = \Dom\HTMLDocument::createFromString($detail->getContent() ?: '', overrideEncoding: 'UTF-8');
+        $detailHtml = HTMLDocument::createFromString($detail->getContent() ?: '', overrideEncoding: 'UTF-8');
         $main = $detailHtml->querySelector('main#backend-content');
         $account = $detailHtml->querySelector('#backend-account .backend-account-details');
 

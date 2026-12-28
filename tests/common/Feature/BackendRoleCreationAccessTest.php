@@ -5,6 +5,7 @@ use App\common\Models\BackendRole;
 use App\common\Services\BackendAccess;
 use App\common\Services\BackendPages;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -85,7 +86,7 @@ it('shows role management in the workspace only to authorized identities', funct
         ->assertDontSee('data-sidebar-group="developer"', false);
 
     // Check actual placement and the form, not just matching text.
-    $html = \Dom\HTMLDocument::createFromString($response->getContent() ?: '', overrideEncoding: 'UTF-8');
+    $html = HTMLDocument::createFromString($response->getContent() ?: '', overrideEncoding: 'UTF-8');
     expect($html->querySelector('#backend-nav-workspace a[href="/roles"]'))->not->toBeNull()
         ->and($html->querySelector('#backend-nav-developer'))->toBeNull()
         ->and($html->querySelector('main form[method="POST"][action="/roles"] input[name="_token"]'))->not->toBeNull();

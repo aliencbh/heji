@@ -5,6 +5,7 @@ use App\common\Models\BackendRole;
 use App\common\Services\BackendPages;
 use App\common\Services\RolePermissions;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -102,7 +103,7 @@ it('allows every scoped administrator to retain or revoke own grants but never r
         ->assertSee('保存权限')->assertSee('只能保留或取消当前已分配的权限')
         ->assertSee('分配此角色')->assertSee('已分配账号')
         ->assertDontSee('value="categories.delete"', false);
-    $html = \Dom\HTMLDocument::createFromString($response->getContent() ?: '', overrideEncoding: 'UTF-8');
+    $html = HTMLDocument::createFromString($response->getContent() ?: '', overrideEncoding: 'UTF-8');
     $form = $html->querySelector('main form');
     expect($form)->not->toBeNull()
         ->and($form->querySelector('input[name="_token"]'))->not->toBeNull()

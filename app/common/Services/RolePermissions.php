@@ -55,7 +55,7 @@ final class RolePermissions
      * Lock the role and the actor, reauthorize persisted identity, and validate
      * the submitted permission set against the current catalog and grant limit.
      *
-     * @param array<string, mixed> $input
+     * @param  array<string, mixed>  $input
      */
     public function save(User $actor, string $module, string $roleId, array $input): void
     {

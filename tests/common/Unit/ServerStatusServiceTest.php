@@ -1,9 +1,10 @@
 <?php
 
 use App\common\Services\ServerStatusService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-pest()->extend(TestCase::class)->use(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+pest()->extend(TestCase::class)->use(RefreshDatabase::class);
 
 it('returns non-sensitive server metrics and service probe fields', function () {
     $status = app(ServerStatusService::class)->snapshot();
@@ -21,6 +22,6 @@ it('creates an exact bounded network payload and rejects unsafe sizes', function
     $service = app(ServerStatusService::class);
 
     expect(strlen($service->payload(16384)))->toBe(16384)
-        ->and(fn () => $service->payload(16383))->toThrow(\InvalidArgumentException::class)
-        ->and(fn () => $service->payload(1048577))->toThrow(\InvalidArgumentException::class);
+        ->and(fn () => $service->payload(16383))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $service->payload(1048577))->toThrow(InvalidArgumentException::class);
 });

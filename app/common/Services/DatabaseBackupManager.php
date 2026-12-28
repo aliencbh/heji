@@ -14,9 +14,7 @@ use Throwable;
 
 final class DatabaseBackupManager
 {
-    public function __construct(private readonly DatabaseBackupDumper $dumper)
-    {
-    }
+    public function __construct(private readonly DatabaseBackupDumper $dumper) {}
 
     public function settings(): BackendDatabaseBackupSetting
     {
