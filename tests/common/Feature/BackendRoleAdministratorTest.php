@@ -115,10 +115,38 @@ it('shows only the own role and view button to every administrator and no entry 
             ->and($html->querySelector('main ul[role="list"] > li a')->getAttribute('href'))->toBe($path)
             ->and($html->querySelector('main form'))->toBeNull();
 
-        $this->get($base.$path)->assertOk()
+        $detail = $this->get($base.$path)->assertOk()
+            ->assertViewIs('common::backend.roles.readonly')
             ->assertSee('财务的权限')->assertSee('data-assigned-permission="categories.index"', false)
             ->assertDontSee('保存权限')->assertDontSee('分配此角色')
-            ->assertDontSee('已分配账号')->assertDontSee($this->second->email);
+            ->assertDontSee('已分配账号');
+
+        // The shared sidebar legitimately displays the signed-in account.
+        // The role detail itself must not expose any member account data.
+        $detailHtml = \Dom\HTMLDocument::createFromString($detail->getContent() ?: '', overrideEncoding: 'UTF-8');
+        $main = $detailHtml->querySelector('main#backend-content');
+        $account = $detailHtml->querySelector('#backend-account .backend-account-details');
+
+        expect($main)->not->toBeNull()
+            ->and($account)->not->toBeNull()
+            ->and($account->textContent)->toContain($actor->email)
+            ->and($main->querySelector('form'))->toBeNull();
+
+        $mainHtml = $detailHtml->saveHtml($main);
+        foreach ([$this->first, $this->second, $this->foreign, $ordinary, $this->developer, $this->manager] as $member) {
+            expect($mainHtml)->not->toContain(e($member->email));
+
+            // Even outside the main content, another account's email must
+            // never be exposed to a scoped administrator.
+            if (! $member->is($actor)) {
+                $detail->assertDontSee($member->email);
+            }
+        }
+
+        foreach ([$this->first, $this->second, $this->foreign] as $member) {
+            expect($mainHtml)->not->toContain(e($member->username));
+        }
+
         $this->get($base.'/roles/'.$this->otherRole->id)->assertForbidden();
     }
 
