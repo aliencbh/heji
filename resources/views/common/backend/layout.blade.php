@@ -30,10 +30,8 @@
         <a href="#backend-content" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-md focus:bg-card focus:px-4 focus:py-2" data-i18n-zh="跳至主要内容" data-i18n-en="Skip to main content">
             跳至主要内容
         </a>
-
         <div id="backend-shell" class="backend-shell" data-theme="black" data-sidebar-collapsed="true" data-mobile-open="false">
             <div id="backend-sidebar-scrim" class="backend-sidebar-scrim" aria-hidden="true"></div>
-
             <aside id="backend-sidebar" class="backend-sidebar" aria-label="后台侧栏">
                 <div class="backend-sidebar-header">
                     <a href="{{ $showHome ? route($homeRoute, absolute: false) : '#' }}" class="backend-brand" aria-label="{{ $siteName }}">
@@ -48,7 +46,6 @@
                         <span class="sr-only">收缩导航栏</span>
                     </button>
                 </div>
-
                 <div class="backend-sidebar-actions" aria-label="导航工具">
                     <button id="backend-layout-action" type="button" class="backend-sidebar-action" aria-label="选择颜色" title="选择颜色" aria-expanded="false" aria-controls="backend-theme-palette" aria-haspopup="dialog">
                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9c0-1.1-.9-2-2-2h-1.5a2.5 2.5 0 0 1-2.5-2.5V6a3 3 0 0 0-3-3z"></path><circle cx="7.5" cy="11" r="1"></circle><circle cx="9.5" cy="7.5" r="1"></circle><circle cx="14" cy="7" r="1"></circle></svg>
@@ -66,7 +63,6 @@
                         <div id="backend-theme-colors" class="backend-theme-colors"></div>
                     </div>
                 </div>
-
                 <div class="backend-sidebar-scroll">
                     <nav aria-label="后台导航" class="backend-navigation">
                         <button type="button" class="backend-nav-group-toggle" data-sidebar-group="workspace" data-sidebar-group-target="backend-nav-workspace" aria-controls="backend-nav-workspace" aria-expanded="true">
@@ -100,9 +96,19 @@
                                     </a>
                                 </li>
                             @endcan
+                            @can($module.'.roles.manage')
+                                <li>
+                                    <a href="{{ route($roleIndex, absolute: false) }}"
+                                       @if ($inRoles) aria-current="{{ request()->routeIs($roleIndex) ? 'page' : 'location' }}" @endif
+                                       class="backend-nav-link {{ $inRoles ? 'is-active' : '' }}"
+                                       title="角色与页面权限">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3"></circle><path d="M3 20a6 6 0 0 1 12 0"></path><path d="M16 8h5M18.5 5.5v5"></path></svg>
+                                        <span class="backend-sidebar-label" data-i18n-zh="角色与页面权限" data-i18n-en="Roles and permissions">角色与页面权限</span>
+                                    </a>
+                                </li>
+                            @endcan
                         </ul>
                         </div>
-
                         @can($module.'.developer')
                             <button type="button" class="backend-nav-group-toggle" data-sidebar-group="developer" data-sidebar-group-target="backend-nav-developer" aria-controls="backend-nav-developer" aria-expanded="true">
                                 <span class="backend-nav-group-label">
@@ -113,15 +119,6 @@
                             </button>
                             <div id="backend-nav-developer" class="backend-nav-group-content">
                             <ul role="list" class="backend-nav-list">
-                                <li>
-                                    <a href="{{ route($roleIndex, absolute: false) }}"
-                                       @if ($inRoles) aria-current="{{ request()->routeIs($roleIndex) ? 'page' : 'location' }}" @endif
-                                       class="backend-nav-link {{ $inRoles ? 'is-active' : '' }}"
-                                       title="角色与页面权限">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3"></circle><path d="M3 20a6 6 0 0 1 12 0"></path><path d="M16 8h5M18.5 5.5v5"></path></svg>
-                                        <span class="backend-sidebar-label" data-i18n-zh="角色与页面权限" data-i18n-en="Roles and permissions">角色与页面权限</span>
-                                    </a>
-                                </li>
                                 <li>
                                     <a href="{{ route($auditIndex, absolute: false) }}"
                                        @if ($inAudit) aria-current="{{ request()->routeIs($auditIndex) ? 'page' : 'location' }}" @endif
@@ -172,7 +169,6 @@
                         @endcan
                     </nav>
                 </div>
-
                 @auth
                     <div id="backend-account" class="backend-sidebar-account">
                         <span class="backend-account-avatar" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(auth()->user()?->username ?? 'U', 0, 1)) }}</span>
@@ -183,7 +179,7 @@
                         <form method="POST" action="{{ route('logout', absolute: false) }}">
                             @csrf
                             <button type="submit" class="backend-account-logout" title="退出登录">
-                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5"></path><path d="M14 8l4 4-4 4M18 12H9"></path></svg>
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5"></path><path d="M14 8l4 4-4 4M9 12h9"></path></svg>
                                 <span class="backend-sidebar-label" data-i18n-zh="退出登录" data-i18n-en="Log out">退出登录</span>
                             </button>
                         </form>
@@ -192,7 +188,6 @@
             </aside>
     <script src="{{ asset('common/js/backend-sidebar-aria.js') }}?v=5"></script>
 
-
             <div class="backend-main {{ $wideContent ? 'backend-main-wide' : 'min-w-0' }}">
                 <header class="backend-mobile-header">
                     <button id="backend-sidebar-open" type="button" class="backend-mobile-toggle" aria-controls="backend-sidebar" aria-expanded="false" aria-label="打开导航栏" title="打开导航栏">
@@ -200,7 +195,6 @@
                     </button>
                     <span class="font-semibold">{{ $siteName }}</span>
                 </header>
-
                 <nav aria-label="面包屑导航" class="border-b border-border bg-card px-4 py-4 text-sm sm:px-8">
                     <ol role="list" class="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <li>
@@ -258,13 +252,11 @@
                         </li>
                     </ol>
                 </nav>
-
                 <main id="backend-content" tabindex="-1" class="px-4 py-6 sm:px-8 sm:py-8">
                     @yield('content')
                 </main>
             </div>
         </div>
-
         @stack('scripts')
         <script>
             (() => {
@@ -276,12 +268,10 @@
                 if (!shell || !toggle) {
                     return;
                 }
-
                 shell.dataset.sidebarInlineBound = 'true';
                 const mobileQuery = window.matchMedia('(max-width: 767px)');
                 let collapsed = true;
                 let clicked = false;
-
                 try {
                     clicked = window.localStorage.getItem(interactionKey) === 'true';
                     const storedState = window.localStorage.getItem(storageKey);
@@ -292,7 +282,6 @@
                     clicked = false;
                     collapsed = true;
                 }
-
                 const apply = () => {
                     if (mobileQuery.matches) {
                         shell.dataset.sidebarCollapsed = 'false';
@@ -302,7 +291,6 @@
                     shell.dataset.sidebarUserClicked = clicked ? 'true' : 'false';
                     shell.dataset.sidebarCollapsed = collapsed ? 'true' : 'false';
                 };
-
                 toggle.addEventListener('click', () => {
                     if (mobileQuery.matches) {
                         return;
@@ -312,7 +300,6 @@
                     collapsed = !collapsed;
                     shell.dataset.sidebarUserClicked = 'true';
                     shell.dataset.sidebarCollapsed = collapsed ? 'true' : 'false';
-
                     try {
                         window.localStorage.setItem(interactionKey, 'true');
                         window.localStorage.setItem(storageKey, collapsed ? 'collapsed' : 'expanded');
@@ -320,12 +307,10 @@
                         // Session storage can be unavailable in privacy-restricted browsers.
                     }
                 });
-
                 const persistSidebarState = () => {
                     if (shell.dataset.sidebarUserClicked !== 'true') {
                         return;
                     }
-
                     try {
                         window.localStorage.setItem(interactionKey, 'true');
                         window.localStorage.setItem(
@@ -338,7 +323,6 @@
                         // Local storage can be unavailable in privacy-restricted browsers.
                     }
                 };
-
                 window.addEventListener('pagehide', persistSidebarState);
                 window.addEventListener('beforeunload', persistSidebarState);
 

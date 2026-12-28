@@ -9,9 +9,11 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -24,21 +26,47 @@ final class BackendRoleController extends Controller
 
     public function index(Request $request): View
     {
+        $view = $this->viewData($request);
+        Gate::authorize($view['rolesManageAbility']);
+
         return view('common::backend.roles.index', [
-            ...$this->viewData($request),
+            ...$view,
             'roles' => $this->activeRoles()->orderBy('id')->simplePaginate(25),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $view = $this->viewData($request);
+        Gate::authorize($view['rolesCreateAbility']);
+
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:60', Rule::notIn(['管理员']), Rule::unique('backend_roles', 'name')],
+            'name' => ['required', 'string', 'max:60', Rule::notIn(['管理员', '开发员', '经理']), Rule::unique('backend_roles', 'name')],
         ]);
 
-        $role = BackendRole::query()->firstOrCreate(['name' => $data['name']], ['pages' => []]);
+        try {
+            $role = DB::transaction(function () use ($request, $view, $data): BackendRole {
+                // Serialize with account revocation and recheck the persisted
+                // actor identity immediately before the privileged write.
+                $actor = User::query()->lockForUpdate()->find($request->user()?->getAuthIdentifier());
+                abort_if($actor === null, 403);
+                Gate::forUser($actor)->authorize($view['rolesCreateAbility']);
 
-        return redirect()->route($this->viewData($request)['rolesRoute'].'edit', ['role' => $role->id], 303)
+                // Never accept client-supplied pages, IDs or system flags.
+                return BackendRole::query()->create(['name' => $data['name'], 'pages' => []]);
+            }, attempts: 3);
+        } catch (UniqueConstraintViolationException) {
+            // A concurrent request may create the same name after validation.
+            throw ValidationException::withMessages(['name' => '角色名称已存在。']);
+        }
+
+        if (Gate::allows($view['developerAbility'])) {
+            return redirect()->route($view['rolesRoute'].'edit', ['role' => $role->id], 303)
+                ->with('role_status', '已新增角色。');
+        }
+
+        // The manager cannot edit permissions yet; return to the allowed list.
+        return redirect()->route($view['rolesRoute'].'index', status: 303)
             ->with('role_status', '已新增角色。');
     }
 
@@ -179,7 +207,7 @@ final class BackendRoleController extends Controller
         });
     }
 
-    /** @return array{siteName: string, homeRoute: string, rolesRoute: string} */
+    /** @return array{siteName: string, homeRoute: string, rolesRoute: string, rolesManageAbility: string, rolesCreateAbility: string, developerAbility: string} */
     private function viewData(Request $request): array
     {
         $module = Str::before((string) $request->route()?->getName(), '.');
@@ -190,6 +218,13 @@ final class BackendRoleController extends Controller
             default => throw new LogicException('Role route is missing its backend module.'),
         };
 
-        return ['siteName' => $site, 'homeRoute' => $module.'.backend.home', 'rolesRoute' => $module.'.backend.roles.'];
+        return [
+            'siteName' => $site,
+            'homeRoute' => $module.'.backend.home',
+            'rolesRoute' => $module.'.backend.roles.',
+            'rolesManageAbility' => $module.'.roles.manage',
+            'rolesCreateAbility' => $module.'.roles.create',
+            'developerAbility' => $module.'.developer',
+        ];
     }
 }

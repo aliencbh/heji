@@ -32,6 +32,14 @@ final class SiteAuthorizationServiceProvider extends ServiceProvider
             Gate::define($module.'.manager', fn (User $user): bool => $this->matchesSite($module)
                 && $access->isManager($user));
 
+            // Keep role-management abilities separate from the assignable
+            // backend permission catalog. The manage ability can later be
+            // extended to role administrators without widening creation.
+            foreach (['roles.manage', 'roles.create'] as $ability) {
+                Gate::define($module.'.'.$ability, fn (User $user): bool => $this->matchesSite($module)
+                    && ($access->isDeveloper($user) || $access->isManager($user)));
+            }
+
             foreach (array_keys(BackendPages::labels()) as $page) {
                 Gate::define($module.'.backend.'.$page, fn (User $user): bool => $this->matchesSite($module)
                     && $access->allows($user, $page));

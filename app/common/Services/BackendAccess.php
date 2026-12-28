@@ -33,6 +33,12 @@ final class BackendAccess
             return true;
         }
 
+        // The fixed manager needs the backend landing page to reach the
+        // management menu. This does not grant other business permissions.
+        if ($page === 'home' && $this->isManager($user)) {
+            return true;
+        }
+
         // Only currently assignable business permissions may be granted.
         if (! array_key_exists($page, BackendPages::labels())) {
             return false;

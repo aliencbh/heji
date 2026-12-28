@@ -23,9 +23,13 @@ beforeEach(function () {
         ? $first
         : User::factory()->create(['id' => User::DEVELOPER_ID]);
 
-    $this->administrator = User::factory()->create(['is_site_admin' => true]);
     $this->manager = BackendRole::query()->where('name', '经理')->sole();
-    $this->adminRole = BackendRole::query()->where('system_key', BackendRole::ADMINISTRATOR)->sole();
+    // The old administrator flag is inert. Both fixtures have an ordinary
+    // business role; neither has the reserved manager identity.
+    $this->administrator = User::factory()->create([
+        'is_site_admin' => true,
+        'backend_role_id' => $this->manager->id,
+    ]);
     $this->member = User::factory()->create(['backend_role_id' => $this->manager->id]);
 
     $this->reserved = ['roles', 'database-audit', 'error-logs', 'test-logs', 'database-backups', 'server-status'];
@@ -42,7 +46,6 @@ beforeEach(function () {
     // Simulate permissions saved before developer-only pages were excluded.
     $pages = ['home', 'categories.index', ...$this->legacy, 'retired.index'];
     $this->manager->update(['pages' => $pages]);
-    $this->adminRole->update(['pages' => $pages]);
 });
 
 it('denies legacy developer abilities to administrators and role members while preserving ordinary permissions', function (SiteProfile $profile, string $module) {
@@ -116,7 +119,12 @@ it('protects every registered developer endpoint including signed destructive ac
 
         $groups[$page] = true;
         $middleware = $route->gatherMiddleware();
-        expect($middleware)->toContain('can:'.$module.'.developer');
+        $ability = match ($name) {
+            $prefix.'roles.index' => $module.'.roles.manage',
+            $prefix.'roles.store' => $module.'.roles.create',
+            default => $module.'.developer',
+        };
+        expect($middleware)->toContain('can:'.$ability);
 
         $parameters = [];
         foreach ($route->parameterNames() as $parameter) {
@@ -133,7 +141,7 @@ it('protects every registered developer endpoint including signed destructive ac
             : route($name, $parameters, absolute: false);
 
         foreach (array_diff($route->methods(), ['HEAD']) as $method) {
-            $endpoints[] = [$method, $base.$path];
+            $endpoints[] = [$method, $base.$path, $ability];
         }
     }
 
@@ -150,6 +158,17 @@ it('protects every registered developer endpoint including signed destructive ac
         $this->actingAs($user);
 
         foreach ($endpoints as [$method, $url]) {
+            $this->call($method, $url)->assertForbidden();
+        }
+    }
+
+    $fixedManager = User::factory()->create([
+        'id' => User::MANAGER_ID,
+        'manager_confirmed_at' => now(),
+    ]);
+    $this->actingAs($fixedManager);
+    foreach ($endpoints as [$method, $url, $ability]) {
+        if ($ability === $module.'.developer') {
             $this->call($method, $url)->assertForbidden();
         }
     }

@@ -103,9 +103,9 @@ final class BackendPages
                 continue;
             }
 
-            // Developer-only routes must never become assignable permissions,
-            // even when another backend ability appears earlier in the list.
-            if (preg_match('/^can:(shop|stock|recipe)\.developer$/', $entry) === 1) {
+            // Privileged management routes must never become assignable
+            // permissions, regardless of the order of their middleware.
+            if (preg_match('/^can:(shop|stock|recipe)\.(developer|roles\.manage|roles\.create)$/', $entry) === 1) {
                 return null;
             }
 
