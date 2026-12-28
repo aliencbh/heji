@@ -2,6 +2,8 @@
 
 @section('page-title', '角色与页面权限')
 
+@inject('roleAdministrators', 'App\common\Services\RoleAdministrators')
+
 @section('content')
     <h1 class="text-2xl font-semibold tracking-tight">@yield('page-title')</h1>
     @include('common::backend.roles.feedback')
@@ -22,16 +24,24 @@
         @foreach ($roles as $role)
             <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
                 <span class="min-w-0 break-words font-medium">{{ $role->name }}</span>
-                @can($developerAbility)
-                    <div class="flex flex-wrap gap-x-4">
+                <div class="flex flex-wrap items-center gap-x-4">
+                    @can($rolesAdministratorAbility)
+                        @if ($roleAdministrators->eligible($role))
+                            <a href="{{ route($rolesRoute.'administrator.edit', ['role' => $role->id], absolute: false) }}"
+                               aria-label="设置 {{ $role->name }} 的角色管理员" class="inline-flex min-h-11 items-center underline">角色管理员</a>
+                        @endif
+                    @endcan
+                    @can($rolesViewAbility, [$role->id])
                         <a href="{{ route($rolesRoute.'edit', ['role' => $role->id], absolute: false) }}"
                            aria-label="查看 {{ $role->name }} 的权限" class="inline-flex min-h-11 items-center underline">查看权限</a>
-                        @if ($role->system_key === null)
+                    @endcan
+                    @can($rolesDeleteAbility)
+                        @if ($roleAdministrators->eligible($role))
                             <a href="{{ route($rolesRoute.'confirm-deletion', ['role' => $role->id], absolute: false) }}"
                                aria-label="删除 {{ $role->name }}" class="inline-flex min-h-11 items-center text-destructive underline">删除</a>
                         @endif
-                    </div>
-                @endcan
+                    @endcan
+                </div>
             </li>
         @endforeach
     </ul>

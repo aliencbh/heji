@@ -105,7 +105,7 @@ final class BackendPages
 
             // Privileged management routes must never become assignable
             // permissions, regardless of the order of their middleware.
-            if (preg_match('/^can:(shop|stock|recipe)\.(developer|roles\.manage|roles\.create)$/', $entry) === 1) {
+            if (preg_match('/^can:(shop|stock|recipe)\.(developer|roles\.(manage|create|administrator|own|view|delete))(?:,.*)?$/', $entry) === 1) {
                 return null;
             }
 

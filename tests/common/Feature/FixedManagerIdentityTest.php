@@ -223,10 +223,10 @@ it('keeps manager identity isolated by site and does not open developer routes',
         expect(Gate::forUser($manager)->allows($other.'.manager'))->toBeFalse();
     }
 
-    // Only the role list and creation are now shared with the manager.
+    // The manager can list, create and view roles, but not access developer pages.
     $base = 'https://'.$module.'.laravel.backend';
     $this->actingAs($manager)->get($base.'/roles')->assertOk();
-    $this->get($base.'/roles/'.$role->id)->assertForbidden();
+    $this->get($base.'/roles/'.$role->id)->assertOk()->assertDontSee('保存权限');
     $this->get($base.'/server-status')->assertForbidden();
     $this->actingAs($ordinary)->get($base.'/roles')->assertForbidden();
     $this->post($base.'/roles', ['name' => 'forged-role'])->assertForbidden();

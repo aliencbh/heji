@@ -29,12 +29,13 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $remember_token
  * @property string|null $backend_role_id
  * @property bool $is_site_admin
+ * @property bool $is_role_admin
  * @property Carbon|null $manager_confirmed_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 #[Fillable(['username', 'email', 'phone', 'password'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'is_site_admin', 'backend_role_id', 'manager_confirmed_at'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'is_site_admin', 'backend_role_id', 'manager_confirmed_at', 'is_role_admin'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -56,6 +57,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'is_site_admin' => 'boolean',
+            'is_role_admin' => 'boolean',
             'manager_confirmed_at' => 'datetime',
         ];
     }

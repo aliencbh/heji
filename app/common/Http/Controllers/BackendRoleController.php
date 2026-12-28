@@ -4,6 +4,7 @@ namespace App\common\Http\Controllers;
 
 use App\common\Models\BackendRole;
 use App\common\Services\BackendPages;
+use App\common\Services\RoleAdministrators;
 use App\Concerns\ProfileValidationRules;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -29,9 +30,16 @@ final class BackendRoleController extends Controller
         $view = $this->viewData($request);
         Gate::authorize($view['rolesManageAbility']);
 
+        $roles = $this->activeRoles();
+        if (Gate::denies($view['rolesCreateAbility'])) {
+            $scope = app(RoleAdministrators::class)->managedRoleId($request->user());
+            abort_if($scope === null, 403);
+            $roles->whereKey($scope);
+        }
+
         return view('common::backend.roles.index', [
             ...$view,
-            'roles' => $this->activeRoles()->orderBy('id')->simplePaginate(25),
+            'roles' => $roles->orderBy('id')->simplePaginate(25),
         ]);
     }
 
@@ -72,20 +80,31 @@ final class BackendRoleController extends Controller
 
     public function edit(Request $request, string $role): View
     {
+        $view = $this->viewData($request);
+        Gate::authorize($view['rolesViewAbility'], [$role]);
         $record = $this->activeRoles()->findOrFail($role);
+
+        // The current phase grants scoped read access, not permission or
+        // membership mutations. Do not even load account data for this view.
+        if (Gate::denies($view['developerAbility'])) {
+            return view('common::backend.roles.readonly', [
+                ...$view,
+                'role' => $record,
+            ]);
+        }
 
         $members = $record->system_key === BackendRole::DEVELOPER
             ? null
             : User::query()
                 ->where('backend_role_id', $record->id)
-                ->where('id', '<>', User::DEVELOPER_ID)
+                ->where('id', '>', User::MANAGER_ID)
                 ->whereNotNull('username')
                 ->orderBy('username')
                 ->orderBy('id')
                 ->paginate(25, ['id', 'username'], 'members_page');
 
         return view('common::backend.roles.edit', [
-            ...$this->viewData($request),
+            ...$view,
             'role' => $record,
             'members' => $members,
         ]);
@@ -138,9 +157,8 @@ final class BackendRoleController extends Controller
                 throw ValidationException::withMessages(['username' => '找不到账号']);
             }
 
-            // Former administrators are ordinary accounts and can now be
-            // assigned a role. Only the reserved developer remains protected.
-            if ($account === null || $account->id === User::DEVELOPER_ID) {
+            // Neither reserved identity can be reassigned as a business member.
+            if ($account === null || $account->id <= User::MANAGER_ID) {
                 throw ValidationException::withMessages(['username' => '找不到可通过此页面调整角色的账号。']);
             }
 
@@ -167,9 +185,10 @@ final class BackendRoleController extends Controller
 
     public function confirmDeletion(Request $request, string $role): View
     {
-        $record = $this->activeRoles()->findOrFail($role);
-        abort_if($record->system_key !== null, 403);
         $view = $this->viewData($request);
+        Gate::authorize($view['rolesDeleteAbility']);
+        $record = $this->activeRoles()->findOrFail($role);
+        abort_unless(app(RoleAdministrators::class)->eligible($record), 403);
 
         return view('common::backend.roles.delete', [
             ...$view,
@@ -188,11 +207,23 @@ final class BackendRoleController extends Controller
         abort_unless($request->query('confirmed_by') === (string) $request->user()?->getAuthIdentifier()
             && $request->query('confirmed_profile') === config('heji.profile'), 403);
 
-        $record = $this->activeRoles()->findOrFail($role);
-        abort_if($record->system_key !== null, 403);
-        $record->delete();
+        $view = $this->viewData($request);
+        Gate::authorize($view['rolesDeleteAbility']);
 
-        return redirect()->route($this->viewData($request)['rolesRoute'].'index', status: 303)
+        DB::transaction(function () use ($request, $role, $view): void {
+            $record = $this->activeRoles()->lockForUpdate()->findOrFail($role);
+            abort_unless(app(RoleAdministrators::class)->eligible($record), 403);
+
+            $actor = User::query()->lockForUpdate()->find($request->user()?->getAuthIdentifier());
+            abort_if($actor === null, 403);
+            Gate::forUser($actor)->authorize($view['rolesDeleteAbility']);
+
+            // The existing foreign key unlinks members, and the database
+            // trigger revokes their role-admin flags. Accounts are retained.
+            $record->delete();
+        }, attempts: 3);
+
+        return redirect()->route($view['rolesRoute'].'index', status: 303)
             ->with('role_status', '已删除角色。');
     }
 
@@ -207,7 +238,7 @@ final class BackendRoleController extends Controller
         });
     }
 
-    /** @return array{siteName: string, homeRoute: string, rolesRoute: string, rolesManageAbility: string, rolesCreateAbility: string, developerAbility: string} */
+    /** @return array{siteName: string, homeRoute: string, rolesRoute: string, rolesManageAbility: string, rolesCreateAbility: string, rolesAdministratorAbility: string, rolesViewAbility: string, rolesDeleteAbility: string, developerAbility: string} */
     private function viewData(Request $request): array
     {
         $module = Str::before((string) $request->route()?->getName(), '.');
@@ -224,6 +255,9 @@ final class BackendRoleController extends Controller
             'rolesRoute' => $module.'.backend.roles.',
             'rolesManageAbility' => $module.'.roles.manage',
             'rolesCreateAbility' => $module.'.roles.create',
+            'rolesAdministratorAbility' => $module.'.roles.administrator',
+            'rolesViewAbility' => $module.'.roles.view',
+            'rolesDeleteAbility' => $module.'.roles.delete',
             'developerAbility' => $module.'.developer',
         ];
     }

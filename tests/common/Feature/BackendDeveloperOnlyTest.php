@@ -122,6 +122,11 @@ it('protects every registered developer endpoint including signed destructive ac
         $ability = match ($name) {
             $prefix.'roles.index' => $module.'.roles.manage',
             $prefix.'roles.store' => $module.'.roles.create',
+            $prefix.'roles.edit' => $module.'.roles.view,role',
+            $prefix.'roles.confirm-deletion',
+            $prefix.'roles.destroy' => $module.'.roles.delete',
+            $prefix.'roles.administrator.edit',
+            $prefix.'roles.administrator.update' => $module.'.roles.administrator',
             default => $module.'.developer',
         };
         expect($middleware)->toContain('can:'.$ability);

@@ -80,8 +80,8 @@ it('shows role management in the workspace only to authorized identities', funct
         ->assertSee('action="/roles"', false)
         ->assertSee('name="_token"', false)
         ->assertSee('经理')
-        ->assertDontSee('查看权限')
-        ->assertDontSee('aria-label="删除 ', false)
+        ->assertSee('查看权限')
+        ->assertSee('aria-label="删除 ', false)
         ->assertDontSee('data-sidebar-group="developer"', false);
 
     // Check actual placement and the form, not just matching text.
@@ -136,7 +136,7 @@ it('creates an empty ordinary role for the manager and developer without trustin
         ->and(BackendRole::query()->count())->toBe($before + 1);
 
     $this->get($base.'/roles')->assertOk()->assertSee($payload['name']);
-    $this->get($base.'/roles/'.$created->id)->assertForbidden();
+    $this->get($base.'/roles/'.$created->id)->assertOk()->assertDontSee('保存权限');
 
     $response = $this->actingAs($this->developer)->post($base.'/roles', ['name' => '开发员新增测试角色'])
         ->assertStatus(303);
@@ -196,14 +196,14 @@ it('rejects unconfirmed or unverified manager identity and checks revocation on 
     expect(BackendRole::query()->count())->toBe($before);
 });
 
-it('does not open other role operations or developer pages to the manager', function (SiteProfile $profile, string $module) {
+it('does not open permission mutations fixed-role deletion or developer pages to the manager', function (SiteProfile $profile, string $module) {
     config(['heji.profile' => $profile->value]);
     $base = 'https://'.$module.'.laravel.backend';
     $role = $this->ordinaryRole;
     $url = $base.'/roles/'.$role->id;
     $before = $role->pages;
 
-    $this->actingAs($this->manager)->get($url)->assertForbidden();
+    $this->actingAs($this->manager)->get($url)->assertOk()->assertDontSee('保存权限');
     $this->patchJson($url, ['pages' => ['home']])->assertForbidden();
     $this->postJson($url.'/membership', [
         'username' => $this->ordinary->username,

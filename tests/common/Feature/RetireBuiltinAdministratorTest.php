@@ -125,8 +125,9 @@ it('ignores old administrator flags and denies retired system roles on every bac
     User::query()->whereKey($member->id)->update(['email_verified_at' => null]);
     expect($access->allows($member, 'home'))->toBeFalse();
 
-    $this->actingAs($developer)->get($base.'/roles')->assertOk()
-        ->assertSee('开发员')->assertDontSee('管理员');
+    $response = $this->actingAs($developer)->get($base.'/roles')->assertOk()
+        ->assertSee('开发员')->assertDontSee('>管理员</span>', false);
+    expect($response->viewData('roles')->getCollection()->pluck('name')->all())->not->toContain('管理员');
 })->with([
     'shop' => [SiteProfile::ShopDev, 'shop'],
     'stock' => [SiteProfile::StockDev, 'stock'],
@@ -142,8 +143,9 @@ it('hides a retired role and rejects every direct role operation even before the
     $base = 'https://'.$module.'.laravel.backend';
     $url = $base.'/roles/'.$retired->id;
 
-    $this->actingAs($developer)->get($base.'/roles')
-        ->assertOk()->assertDontSee('管理员');
+    $response = $this->actingAs($developer)->get($base.'/roles')
+        ->assertOk()->assertDontSee('>管理员</span>', false);
+    expect($response->viewData('roles')->getCollection()->pluck('name')->all())->not->toContain('管理员');
 
     $this->get($url)->assertNotFound();
     $this->patchJson($url, ['pages' => ['home']])->assertNotFound();

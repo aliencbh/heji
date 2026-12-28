@@ -33,9 +33,10 @@ final class BackendAccess
             return true;
         }
 
-        // The fixed manager needs the backend landing page to reach the
-        // management menu. This does not grant other business permissions.
-        if ($page === 'home' && $this->isManager($user)) {
+        // Verified management identities need the backend landing page to
+        // reach their management menu, not additional business permissions.
+        if ($page === 'home' && ($this->isManager($user)
+            || app(RoleAdministrators::class)->managedRoleId($user) !== null)) {
             return true;
         }
 

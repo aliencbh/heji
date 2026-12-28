@@ -4,6 +4,7 @@ namespace App\common\Providers;
 
 use App\common\Services\BackendAccess;
 use App\common\Services\BackendPages;
+use App\common\Services\RoleAdministrators;
 use App\Models\User;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Support\Facades\Gate;
@@ -11,7 +12,7 @@ use Illuminate\Support\ServiceProvider;
 
 final class SiteAuthorizationServiceProvider extends ServiceProvider
 {
-    public function boot(BackendAccess $access): void
+    public function boot(BackendAccess $access, RoleAdministrators $administrators): void
     {
         Gate::before(function (User $user, string $ability) use ($access): ?bool {
             if (preg_match('/^(shop|stock|recipe)\.backend\.(.+)$/', $ability, $matches) !== 1) {
@@ -35,10 +36,21 @@ final class SiteAuthorizationServiceProvider extends ServiceProvider
             // Keep role-management abilities separate from the assignable
             // backend permission catalog. The manage ability can later be
             // extended to role administrators without widening creation.
-            foreach (['roles.manage', 'roles.create'] as $ability) {
+            foreach (['roles.create', 'roles.administrator', 'roles.delete'] as $ability) {
                 Gate::define($module.'.'.$ability, fn (User $user): bool => $this->matchesSite($module)
                     && ($access->isDeveloper($user) || $access->isManager($user)));
             }
+
+            Gate::define($module.'.roles.manage', fn (User $user): bool => $this->matchesSite($module)
+                && ($access->isDeveloper($user) || $access->isManager($user)
+                    || $administrators->managedRoleId($user) !== null));
+            Gate::define($module.'.roles.view', fn (User $user, string $roleId): bool => $this->matchesSite($module)
+                && ($access->isDeveloper($user) || $access->isManager($user)
+                    || $administrators->manages($user, $roleId)));
+
+            // Role-scoped identity remains separate from mutation abilities.
+            Gate::define($module.'.roles.own', fn (User $user, string $roleId): bool => $this->matchesSite($module)
+                && $administrators->manages($user, $roleId));
 
             foreach (array_keys(BackendPages::labels()) as $page) {
                 Gate::define($module.'.backend.'.$page, fn (User $user): bool => $this->matchesSite($module)
