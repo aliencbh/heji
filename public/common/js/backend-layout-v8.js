@@ -310,6 +310,10 @@
                     return;
                 }
 
+                if (element.querySelector('input, select, textarea, button')) {
+                    return;
+                }
+
                 const chinese = element.textContent.trim();
                 const english = automaticTranslations.get(chinese);
                 if (english) {

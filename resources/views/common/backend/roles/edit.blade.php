@@ -24,14 +24,14 @@
                 <fieldset data-permission-group data-page-controller="{{ $page['controller'] }}" class="rounded-lg border border-border px-4 pb-3">
                     <legend class="px-2 font-medium">
                         <label class="inline-flex items-center gap-2">
-                            <input type="checkbox" data-select-group disabled class="backend-permission-checkbox" style="display:inline-block !important;width:1rem !important;height:1rem !important;appearance:auto !important;-webkit-appearance:checkbox !important;opacity:1 !important;visibility:visible !important" aria-label="全选 {{ $page['label'] }}">
+                            <input type="checkbox" data-select-group disabled class="backend-permission-native" style="all:revert !important;display:inline-block !important;position:static !important;width:1rem !important;height:1rem !important;margin:0 !important;opacity:1 !important;visibility:visible !important;appearance:auto !important;-webkit-appearance:checkbox !important" aria-label="全选 {{ $page['label'] }}">
                             {{ $page['label'] }}
                         </label>
                     </legend>
                     <div class="flex flex-wrap gap-x-5">
                         @foreach ($page['actions'] as $permission => $label)
                             <label class="inline-flex min-h-11 items-center gap-2">
-                                <input type="checkbox" name="pages[]" value="{{ $permission }}" class="backend-permission-checkbox" style="display:inline-block !important;width:1rem !important;height:1rem !important;appearance:auto !important;-webkit-appearance:checkbox !important;opacity:1 !important;visibility:visible !important" @checked(in_array($permission, $selected, true))>
+                                <input type="checkbox" name="pages[]" value="{{ $permission }}" class="backend-permission-native" style="all:revert !important;display:inline-block !important;position:static !important;width:1rem !important;height:1rem !important;margin:0 !important;opacity:1 !important;visibility:visible !important;appearance:auto !important;-webkit-appearance:checkbox !important" aria-label="{{ $label }}" @checked(in_array($permission, $selected, true))>
                                 {{ $label }}
                             </label>
                         @endforeach

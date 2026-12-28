@@ -345,6 +345,6 @@
                 apply();
             })();
         </script>
-        <script src="{{ asset('common/js/backend-layout-v8.js') }}" defer></script>
+        <script src="{{ asset('common/js/backend-layout-v8.js') }}?v=9" defer></script>
     </body>
 </html>

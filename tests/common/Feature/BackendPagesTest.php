@@ -66,7 +66,13 @@ it('keeps permission checkboxes visible without depending on generated utility C
     $template = file_get_contents(resource_path('views/common/backend/roles/edit.blade.php'));
 
     expect($template)
-        ->toContain('backend-permission-checkbox')
-        ->toContain('appearance:auto !important')
-        ->toContain('display:inline-block !important');
+        ->toContain('backend-permission-native')
+        ->toContain('all:revert !important');
+    expect($template)->not->toContain('data-checkbox-box');
+    expect($template)
+        ->toContain("'delete' => '删除'")
+        ->toContain('appearance:auto !important');
+
+    $layoutScript = file_get_contents(public_path('common/js/backend-layout-v8.js'));
+    expect($layoutScript)->toContain("element.querySelector('input, select, textarea, button')");
 });

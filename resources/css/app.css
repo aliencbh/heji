@@ -329,16 +329,8 @@
         min-width: 76rem;
     }
 
-    .backend-permission-checkbox {
-        display: inline-block !important;
-        width: 1rem !important;
-        height: 1rem !important;
-        flex: 0 0 1rem;
-        margin: 0;
-        appearance: auto !important;
-        -webkit-appearance: checkbox !important;
-        opacity: 1 !important;
-        visibility: visible !important;
+    .backend-permission-native {
+        cursor: pointer;
         accent-color: var(--primary);
     }
 

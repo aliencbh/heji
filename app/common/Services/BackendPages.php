@@ -30,6 +30,7 @@ final class BackendPages
         'store' => '新增',
         'edit' => '修改',
         'update' => '修改',
+        'delete' => '删除',
         'settings.update' => '修改设置',
         'membership' => '分配角色',
         'confirm-deletion' => '删除',
