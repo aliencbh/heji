@@ -23,6 +23,12 @@ final class BackendAccess
             return true;
         }
 
+        // Fail closed for retired, unknown and developer-only permissions.
+        // Stored role data must never override the current assignable catalog.
+        if (! array_key_exists($page, BackendPages::labels())) {
+            return false;
+        }
+
         $account = User::query()->with('backendRole')
             ->whereKey($user->getOriginal('id'))
             ->whereNotNull('email_verified_at')

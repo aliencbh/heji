@@ -10,15 +10,18 @@ use Illuminate\Support\Str;
 
 final class BackendPages
 {
+    private const DEVELOPER_ONLY_PAGES = [
+        'roles',
+        'database-audit',
+        'error-logs',
+        'test-logs',
+        'database-backups',
+        'server-status',
+    ];
+
     private const PAGE_LABELS = [
         'home' => '后台首页',
         'categories' => '分类管理',
-        'roles' => '角色与页面权限',
-        'database-audit' => '数据库日志',
-        'error-logs' => '错误日志',
-        'test-logs' => '测试日志',
-        'database-backups' => '数据库备份',
-        'server-status' => '服务器状态',
     ];
 
     private const ACTION_LABELS = [
@@ -93,45 +96,33 @@ final class BackendPages
 
     private static function permissionFromRoute(RouteDefinition $route): ?string
     {
+        $permission = null;
+
         foreach ($route->gatherMiddleware() as $entry) {
             if (! is_string($entry)) {
                 continue;
             }
 
-            if (preg_match('/^can:(shop|stock|recipe)\.backend\.(.+)$/', $entry, $matches) !== 1) {
-                continue;
+            // Developer-only routes must never become assignable permissions,
+            // even when another backend ability appears earlier in the list.
+            if (preg_match('/^can:(shop|stock|recipe)\.developer$/', $entry) === 1) {
+                return null;
             }
 
-            return $matches[2];
+            if ($permission === null
+                && preg_match('/^can:(shop|stock|recipe)\.backend\.(.+)$/', $entry, $matches) === 1) {
+                $permission = $matches[2];
+            }
         }
 
-        $name = $route->getName();
-        if (! is_string($name)) {
+        // Only explicit backend abilities are assignable. A route name alone
+        // does not grant a permission. Reserve developer page namespaces too.
+        if ($permission === null
+            || in_array(Str::before($permission, '.'), self::DEVELOPER_ONLY_PAGES, true)) {
             return null;
         }
 
-        return preg_match('/^(shop|stock|recipe)\.backend\.(.+)$/', $name, $matches) === 1
-            ? self::normalizeRoutePermission($matches[2])
-            : null;
-    }
-
-    private static function normalizeRoutePermission(string $permission): string
-    {
-        if (! str_contains($permission, '.')) {
-            return $permission;
-        }
-
-        $page = Str::before($permission, '.');
-        $action = Str::after($permission, '.');
-        $normalizedAction = match ($action) {
-            'show' => 'index',
-            'store' => 'create',
-            'update', 'settings.update', 'membership' => 'edit',
-            'confirm-deletion', 'destroy' => 'delete',
-            default => $action,
-        };
-
-        return $page.'.'.$normalizedAction;
+        return $permission;
     }
 
     private static function controllerFor(RouteDefinition $route): string

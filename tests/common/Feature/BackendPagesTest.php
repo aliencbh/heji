@@ -7,58 +7,89 @@ use Tests\TestCase;
 pest()->extend(TestCase::class);
 
 it('discovers new page permissions from backend route middleware', function () {
-    $route = Route::get('/permission-discovery', fn (): string => 'ok')
+    Route::get('/permission-discovery', fn (): string => 'ok')
         ->middleware('can:shop.backend.reports.index')
         ->name('shop.backend.reports.index');
 
-    try {
-        expect(BackendPages::labels())->toHaveKey('reports.index', 'Reports Index');
-    } finally {
-        app('router')->getRoutes()->remove($route);
-    }
+    expect(BackendPages::labels())->toHaveKey('reports.index', 'Reports Index');
 });
 
-it('discovers named backend actions that use the developer middleware', function () {
-    $groups = BackendPages::groups();
+it('excludes all developer pages from the assignable permission catalog', function () {
+    $reserved = ['roles', 'database-audit', 'error-logs', 'test-logs', 'database-backups', 'server-status'];
+    $labels = BackendPages::labels();
+    $pages = BackendPages::pages();
 
-    expect(BackendPages::labels())
-        ->toHaveKeys([
-            'roles.index',
-            'roles.create',
-            'roles.edit',
-            'roles.delete',
-            'database-audit.index',
-            'database-audit.delete',
-            'database-backups.edit',
-            'server-status.network-test',
-        ])
-        ->and($groups[\App\common\Http\Controllers\BackendRoleController::class])
-        ->toHaveKey('roles.edit', 'Roles Edit');
+    expect($labels)->toHaveKeys([
+        'home',
+        'categories.index',
+        'categories.create',
+        'categories.edit',
+        'categories.delete',
+        'categories.download',
+    ]);
 
-    expect(BackendPages::pages())
-        ->toHaveKey('roles')
-        ->and(BackendPages::pages()['roles']['label'])->toBe('角色与页面权限')
-        ->and(BackendPages::pages()['roles']['actions'])
-        ->toHaveKeys(['roles.index', 'roles.create', 'roles.edit', 'roles.delete']);
+    foreach ($reserved as $page) {
+        expect($pages)->not->toHaveKey($page);
 
-    expect(BackendPages::pages()['database-audit']['actions'])
-        ->toHaveKeys(['database-audit.index', 'database-audit.delete'])
-        ->and(BackendPages::pages()['database-audit']['actions']['database-audit.index'])->toBe('查看')
-        ->and(BackendPages::pages()['database-audit']['actions']['database-audit.delete'])->toBe('删除');
+        foreach (array_keys($labels) as $permission) {
+            expect($permission === $page || str_starts_with($permission, $page.'.'))->toBeFalse();
+        }
+
+        foreach (BackendPages::groups() as $permissions) {
+            foreach (array_keys($permissions) as $permission) {
+                expect($permission === $page || str_starts_with($permission, $page.'.'))->toBeFalse();
+            }
+        }
+    }
+
+    expect($pages['categories']['actions']['categories.delete'])->toBe('删除');
 });
 
 it('uses an explicit backend permission when its route name differs', function () {
-    $route = Route::get('/permission-discovery-explicit', fn (): string => 'ok')
+    Route::get('/permission-discovery-explicit', fn (): string => 'ok')
         ->middleware('can:shop.backend.reports.inspect')
         ->name('shop.backend.reports.read');
 
-    try {
-        expect(BackendPages::labels())
-            ->toHaveKey('reports.inspect', 'Reports Inspect')
-            ->not->toHaveKey('reports.read');
-        expect(BackendPages::pages()['reports']['actions']['reports.inspect'])->toBe('其他操作');
-    } finally {
-        app('router')->getRoutes()->remove($route);
+    expect(BackendPages::labels())
+        ->toHaveKey('reports.inspect', 'Reports Inspect')
+        ->not->toHaveKey('reports.read');
+    expect(BackendPages::pages()['reports']['actions']['reports.inspect'])->toBe('其他操作');
+});
+
+it('never discovers developer gated routes or named routes without an explicit permission', function () {
+    Route::get('/permission-discovery-private', fn (): string => 'ok')
+        ->middleware('can:shop.developer')
+        ->name('shop.backend.private-reports.index');
+
+    Route::get('/permission-discovery-mixed', fn (): string => 'ok')
+        ->middleware(['can:stock.backend.private-mixed.index', 'can:stock.developer'])
+        ->name('stock.backend.private-mixed.index');
+
+    Route::get('/permission-discovery-reversed', fn (): string => 'ok')
+        ->middleware(['can:recipe.developer', 'can:recipe.backend.private-reversed.index'])
+        ->name('recipe.backend.private-reversed.index');
+
+    Route::get('/permission-discovery-ungated', fn (): string => 'ok')
+        ->name('shop.backend.ungated.index');
+
+    $labels = BackendPages::labels();
+
+    foreach (['private-reports.index', 'private-mixed.index', 'private-reversed.index', 'ungated.index'] as $permission) {
+        expect($labels)->not->toHaveKey($permission);
+    }
+});
+
+it('reserves developer page namespaces even if an explicit backend ability is registered', function () {
+    foreach (['roles', 'database-audit', 'error-logs', 'test-logs', 'database-backups', 'server-status'] as $page) {
+        Route::get('/permission-discovery-reserved/'.$page, fn (): string => 'ok')
+            ->middleware('can:shop.backend.'.$page.'.future-action')
+            ->name('shop.backend.'.$page.'.future-action');
+    }
+
+    $labels = BackendPages::labels();
+
+    foreach (['roles', 'database-audit', 'error-logs', 'test-logs', 'database-backups', 'server-status'] as $page) {
+        expect($labels)->not->toHaveKey($page.'.future-action');
     }
 });
 
@@ -69,9 +100,8 @@ it('keeps permission checkboxes visible without depending on generated utility C
         ->toContain('backend-permission-native')
         ->toContain('all:revert !important');
     expect($template)->not->toContain('data-checkbox-box');
-    expect($template)
-        ->toContain("'delete' => '删除'")
-        ->toContain('appearance:auto !important');
+    expect($template)->toContain('appearance:auto !important');
+    expect(BackendPages::pages()['categories']['actions']['categories.delete'])->toBe('删除');
 
     $layoutScript = file_get_contents(public_path('common/js/backend-layout-v8.js'));
     expect($layoutScript)->toContain("element.querySelector('input, select, textarea, button')");
