@@ -2,6 +2,12 @@
 
 use Illuminate\Support\Str;
 
+$appName = env('APP_NAME', 'laravel');
+
+if (! is_string($appName)) {
+    throw new InvalidArgumentException('APP_NAME must be a string.');
+}
+
 return [
 
     /*
@@ -69,7 +75,7 @@ return [
 
     'prefix' => env(
         'HORIZON_PREFIX',
-        Str::slug(env('APP_NAME', 'laravel'), '_').'_horizon:'
+        Str::slug($appName, '_').'_horizon:'
     ),
 
     /*
@@ -78,8 +84,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | These middleware will get attached onto each Horizon route, giving you
-    | the chance to add your own middleware to this list or change any of
-    | the existing middleware. Or, you can simply stick with this list.
+    | the chance to add your own middleware to this list or change any of the
+    | existing middleware. Or, you can simply stick with this list.
     |
     */
 
@@ -144,7 +150,7 @@ return [
     | Metrics
     |--------------------------------------------------------------------------
     |
-    | Here you can configure how many snapshots should be kept to display in
+    | Here you can configure how many snapshots should be kept to display
     | the metrics graph. This will get used in combination with Horizon's
     | `horizon:snapshot` schedule to define how long to retain metrics.
     |
@@ -164,9 +170,9 @@ return [
     |
     | When this option is enabled, Horizon's "terminate" command will not
     | wait on all of the workers to terminate unless the --wait option
-    | is provided. Fast termination can shorten deployment delay by
-    | allowing a new instance of Horizon to start while the last
-    | instance will continue to terminate each of its workers.
+    | is passed. Fast termination can shorten deployment delay by
+    | allowing a new instance of Horizon to start while the last instance
+    | will continue to terminate each of its workers.
     |
     */
 

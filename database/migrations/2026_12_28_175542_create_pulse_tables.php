@@ -24,9 +24,9 @@ return new class extends PulseMigration
                 'mariadb', 'mysql' => $table->char('key_hash', 16)->charset('binary')->virtualAs('unhex(md5(`key`))'),
                 'pgsql' => $table->uuid('key_hash')->storedAs('md5("key")::uuid'),
                 'sqlite' => $table->string('key_hash'),
+                default => throw new RuntimeException('Unsupported Pulse database driver.'),
             };
             $table->mediumText('value');
-
             $table->index('timestamp'); // For trimming...
             $table->index('type'); // For fast lookups and purging...
             $table->unique(['type', 'key_hash']); // For data integrity and upserts...
@@ -41,9 +41,9 @@ return new class extends PulseMigration
                 'mariadb', 'mysql' => $table->char('key_hash', 16)->charset('binary')->virtualAs('unhex(md5(`key`))'),
                 'pgsql' => $table->uuid('key_hash')->storedAs('md5("key")::uuid'),
                 'sqlite' => $table->string('key_hash'),
+                default => throw new RuntimeException('Unsupported Pulse database driver.'),
             };
             $table->bigInteger('value')->nullable();
-
             $table->index('timestamp'); // For trimming...
             $table->index('type'); // For purging...
             $table->index('key_hash'); // For mapping...
@@ -60,11 +60,11 @@ return new class extends PulseMigration
                 'mariadb', 'mysql' => $table->char('key_hash', 16)->charset('binary')->virtualAs('unhex(md5(`key`))'),
                 'pgsql' => $table->uuid('key_hash')->storedAs('md5("key")::uuid'),
                 'sqlite' => $table->string('key_hash'),
+                default => throw new RuntimeException('Unsupported Pulse database driver.'),
             };
             $table->string('aggregate');
             $table->decimal('value', 20, 2);
             $table->unsignedInteger('count')->nullable();
-
             $table->unique(['bucket', 'period', 'type', 'aggregate', 'key_hash']); // Force "on duplicate update"...
             $table->index(['period', 'bucket']); // For trimming...
             $table->index('type'); // For purging...

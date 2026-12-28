@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use LogicException;
-use ValueError;
 
 final class DatabaseBackupController extends Controller
 {
@@ -153,9 +152,14 @@ final class DatabaseBackupController extends Controller
             return null;
         }
 
+        // Reject noncanonical input, including embedded NUL bytes, before parsing.
+        if (preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $value) !== 1) {
+            throw ValidationException::withMessages(['date' => '日期格式无效。']);
+        }
+
         try {
             $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
-        } catch (InvalidFormatException|ValueError) {
+        } catch (InvalidFormatException) {
             throw ValidationException::withMessages(['date' => '日期格式无效。']);
         }
 

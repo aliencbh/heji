@@ -4,6 +4,12 @@ use Laravel\Pulse\Http\Middleware\Authorize;
 use Laravel\Pulse\Pulse;
 use Laravel\Pulse\Recorders;
 
+$serverDirectories = env('PULSE_SERVER_DIRECTORIES', '/');
+
+if (! is_string($serverDirectories)) {
+    throw new InvalidArgumentException('PULSE_SERVER_DIRECTORIES must be a string.');
+}
+
 return [
 
     /*
@@ -114,8 +120,8 @@ return [
     | Pulse Route Middleware
     |--------------------------------------------------------------------------
     |
-    | These middleware will be assigned to every Pulse route, giving you the
-    | chance to add your own middleware to this list or change any of the
+    | These middleware will be assigned to every Pulse route, giving you
+    | the chance to add your own middleware to this list or change any of the
     | existing middleware. Of course, reasonable defaults are provided.
     |
     */
@@ -168,7 +174,7 @@ return [
 
         Recorders\Servers::class => [
             'server_name' => env('PULSE_SERVER_NAME', gethostname()),
-            'directories' => explode(':', env('PULSE_SERVER_DIRECTORIES', '/')),
+            'directories' => explode(':', $serverDirectories),
         ],
 
         Recorders\SlowJobs::class => [
