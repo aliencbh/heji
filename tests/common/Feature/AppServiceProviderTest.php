@@ -21,7 +21,7 @@ it('registers the application provider and enables its defaults during normal bo
     expect(app()->getProvider(AppServiceProvider::class))->toBeInstanceOf(AppServiceProvider::class);
     expect(Date::now())->toBeInstanceOf(CarbonImmutable::class);
     expect(app()->environment())->toBe('testing');
-    expect(Vite::getFacadeRoot()->hotFile())->toBe(storage_path('framework/vite.hot'));
+    expect(Vite::getFacadeRoot()->hotFile())->toBe(storage_path('framework/vite.hot.disabled'));
     expect(Password::default()->appliedRules())->toMatchArray([
         'min' => 8,
         'mixedCase' => false,
@@ -30,6 +30,24 @@ it('registers the application provider and enables its defaults during normal bo
         'symbols' => false,
         'uncompromised' => false,
     ]);
+});
+
+it('uses the Vite hot file only when the development server is explicitly enabled', function () {
+    $provider = app()->getProvider(AppServiceProvider::class);
+    $original = config('heji.vite_dev_server');
+
+    try {
+        config(['heji.vite_dev_server' => false]);
+        $provider->boot();
+        expect(Vite::getFacadeRoot()->hotFile())->toBe(storage_path('framework/vite.hot.disabled'));
+
+        config(['heji.vite_dev_server' => true]);
+        $provider->boot();
+        expect(Vite::getFacadeRoot()->hotFile())->toBe(storage_path('framework/vite.hot'));
+    } finally {
+        config(['heji.vite_dev_server' => $original]);
+        $provider->boot();
+    }
 });
 
 it('sets environment-specific security defaults without running database commands', function (string $environment, string $url, bool $https) {

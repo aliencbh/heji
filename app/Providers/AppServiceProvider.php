@@ -25,7 +25,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Vite::useHotFile(storage_path('framework/vite.hot'));
+        Vite::useHotFile(config('heji.vite_dev_server')
+            ? storage_path('framework/vite.hot')
+            : storage_path('framework/vite.hot.disabled'));
 
         $this->configureDefaults();
 
