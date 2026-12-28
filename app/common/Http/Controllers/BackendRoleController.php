@@ -179,16 +179,29 @@ final class BackendRoleController extends Controller
     {
         $view = $this->viewData($request);
         Gate::authorize($view['rolesDeleteAbility']);
-        $record = $this->activeRoles()->findOrFail($role);
-        abort_unless(app(RoleAdministrators::class)->eligible($record), 403);
+
+        // Capture a consistent confirmation under the same locking order
+        // used for deletion. Release the locks before rendering the page.
+        [$record, $snapshot] = DB::transaction(function () use ($request, $role, $view): array {
+            $record = $this->lockDeletionTarget($request, $role, $view['rolesDeleteAbility']);
+
+            return [$record, $this->deletionSnapshot($record)];
+        }, attempts: 3);
 
         return view('common::backend.roles.delete', [
             ...$view,
             'role' => $record,
+            'memberCount' => $snapshot['members'],
+            'administratorCount' => $snapshot['administrators'],
             'deleteUrl' => URL::temporarySignedRoute(
                 $view['rolesRoute'].'destroy',
                 now()->addMinutes(10),
-                ['role' => $role, 'confirmed_by' => $request->user()?->getAuthIdentifier(), 'confirmed_profile' => config('heji.profile')],
+                [
+                    'role' => $role,
+                    'confirmed_by' => $request->user()?->getAuthIdentifier(),
+                    'confirmed_profile' => config('heji.profile'),
+                    'deletion_revision' => $snapshot['revision'],
+                ],
                 absolute: false,
             ),
         ]);
@@ -203,12 +216,17 @@ final class BackendRoleController extends Controller
         Gate::authorize($view['rolesDeleteAbility']);
 
         DB::transaction(function () use ($request, $role, $view): void {
-            $record = $this->activeRoles()->lockForUpdate()->findOrFail($role);
-            abort_unless(app(RoleAdministrators::class)->eligible($record), 403);
+            $record = $this->lockDeletionTarget($request, $role, $view['rolesDeleteAbility']);
 
-            $actor = User::query()->lockForUpdate()->find($request->user()?->getAuthIdentifier());
-            abort_if($actor === null, 403);
-            Gate::forUser($actor)->authorize($view['rolesDeleteAbility']);
+            // Old links issued before this feature must be reconfirmed.
+            // The signed URL binds the revision to this actor, role and site.
+            $revision = $request->query('deletion_revision');
+            abort_unless(is_string($revision) && preg_match('/\A[0-9a-f]{64}\z/', $revision) === 1,
+                403, '删除确认已失效，请重新打开确认页面。');
+
+            $snapshot = $this->deletionSnapshot($record);
+            abort_unless(hash_equals($snapshot['revision'], $revision),
+                409, '角色权限或成员已发生变化，请重新确认删除。');
 
             // The existing foreign key unlinks members, and the database
             // trigger revokes their role-admin flags. Accounts are retained.
@@ -217,6 +235,67 @@ final class BackendRoleController extends Controller
 
         return redirect()->route($view['rolesRoute'].'index', status: 303)
             ->with('role_status', '已删除角色。');
+    }
+
+    /**
+     * Must be called inside a transaction. Lock the role before the actor,
+     * matching the order used by role permission and membership mutations.
+     */
+    private function lockDeletionTarget(Request $request, string $role, string $ability): BackendRole
+    {
+        $record = $this->activeRoles()->lockForUpdate()->findOrFail($role);
+        abort_unless(app(RoleAdministrators::class)->eligible($record), 403);
+
+        $actor = User::query()->lockForUpdate()->find($request->user()?->getAuthIdentifier());
+        abort_if($actor === null, 403);
+        Gate::forUser($actor)->authorize($ability);
+
+        return $record;
+    }
+
+    /**
+     * Capture the current role and its associated accounts without loading
+     * credentials or contact details. The caller holds the role row lock.
+     * Lock associated user rows in ID order so membership transfers out of
+     * this role cannot race the final comparison and deletion.
+     *
+     * @return array{revision: string, members: int, administrators: int}
+     */
+    private function deletionSnapshot(BackendRole $role): array
+    {
+        $pages = $role->pages;
+        sort($pages, SORT_STRING);
+
+        $hash = hash_init('sha256');
+        hash_update($hash, json_encode([
+            'role-deletion-v1', $role->id, $role->name, $role->system_key, $pages,
+        ], JSON_THROW_ON_ERROR)."\n");
+
+        $members = 0;
+        $administrators = 0;
+
+        // Process large roles in bounded batches. The parent row lock
+        // serializes new assignments through the existing role services.
+        foreach (User::query()
+            ->where('backend_role_id', $role->id)
+            ->select(['id', 'is_role_admin', 'email_verified_at'])
+            ->lockForUpdate()
+            ->lazyById(250, 'id') as $member) {
+            $members++;
+            if ($member->is_role_admin) {
+                $administrators++;
+            }
+
+            hash_update($hash, json_encode([
+                $member->id, $member->is_role_admin, $member->email_verified_at !== null,
+            ], JSON_THROW_ON_ERROR)."\n");
+        }
+
+        return [
+            'revision' => hash_final($hash),
+            'members' => $members,
+            'administrators' => $administrators,
+        ];
     }
 
     /** @return Builder<BackendRole> */
