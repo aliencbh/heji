@@ -190,6 +190,8 @@
                     </div>
                 @endauth
             </aside>
+    <script src="{{ asset('common/js/backend-sidebar-aria.js') }}?v=5"></script>
+
 
             <div class="backend-main {{ $wideContent ? 'backend-main-wide' : 'min-w-0' }}">
                 <header class="backend-mobile-header">
