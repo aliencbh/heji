@@ -79,11 +79,11 @@ final class BackendPages
                 $page = str_contains($permission, '.') ? Str::before($permission, '.') : $permission;
                 $action = str_contains($permission, '.') ? Str::after($permission, '.') : 'index';
                 $pages[$page] ??= [
-                    'label' => self::PAGE_LABELS[$page] ?? Str::headline(str_replace('-', ' ', $page)),
+                    'label' => self::PAGE_LABELS[$page] ?? '其他页面',
                     'controller' => $controller,
                     'actions' => [],
                 ];
-                $pages[$page]['actions'][$permission] ??= self::ACTION_LABELS[$action] ?? $label;
+                $pages[$page]['actions'][$permission] ??= self::ACTION_LABELS[$action] ?? '其他操作';
             }
         }
 

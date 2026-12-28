@@ -21,18 +21,17 @@
             @method('PATCH')
             <p class="text-muted-foreground">分配分类操作前，请先勾选分类管理。</p>
             @foreach (\App\common\Services\BackendPages::pages() as $page)
-                <fieldset data-permission-group class="rounded-lg border border-border px-4 pb-3">
+                <fieldset data-permission-group data-page-controller="{{ $page['controller'] }}" class="rounded-lg border border-border px-4 pb-3">
                     <legend class="px-2 font-medium">
                         <label class="inline-flex items-center gap-2">
-                            <input type="checkbox" data-select-group disabled aria-label="全选 {{ $page['label'] }}">
-                            <span class="sr-only">{{ class_basename($page['controller']) }}</span>
+                            <input type="checkbox" data-select-group disabled class="h-4 w-4 shrink-0 appearance-auto accent-primary" aria-label="全选 {{ $page['label'] }}">
                             {{ $page['label'] }}
                         </label>
                     </legend>
                     <div class="flex flex-wrap gap-x-5">
                         @foreach ($page['actions'] as $permission => $label)
                             <label class="inline-flex min-h-11 items-center gap-2">
-                                <input type="checkbox" name="pages[]" value="{{ $permission }}" @checked(in_array($permission, $selected, true))>
+                                <input type="checkbox" name="pages[]" value="{{ $permission }}" class="h-4 w-4 shrink-0 appearance-auto accent-primary" @checked(in_array($permission, $selected, true))>
                                 {{ $label }}
                             </label>
                         @endforeach

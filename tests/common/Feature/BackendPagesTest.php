@@ -56,6 +56,7 @@ it('uses an explicit backend permission when its route name differs', function (
         expect(BackendPages::labels())
             ->toHaveKey('reports.inspect', 'Reports Inspect')
             ->not->toHaveKey('reports.read');
+        expect(BackendPages::pages()['reports']['actions']['reports.inspect'])->toBe('其他操作');
     } finally {
         app('router')->getRoutes()->remove($route);
     }
