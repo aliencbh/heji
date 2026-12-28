@@ -247,16 +247,29 @@ it('shows the exact missing account message for assignment on every backend', fu
     $this->assertDatabaseMissing('users', ['username' => $missing]);
     $before = User::query()->orderBy('id')->pluck('backend_role_id', 'id')->all();
 
-    $this->actingAs($this->developer)
+    $response = $this->actingAs($this->developer)
         ->from($url)
         ->post($url.'/membership', $payload)
         ->assertRedirect($url)
         ->assertSessionHasErrors(['username' => '找不到账号']);
 
-    $this->get($url)
+    // Laravel's HTTP test client does not automatically replay response cookies.
+    // Preserve the actual encrypted session cookie across the redirect so the
+    // JSON-serialized validation error bag is reloaded from the same session.
+    $cookieName = (string) config('session.cookie');
+    $sessionCookie = $response->getCookie($cookieName, false);
+    expect($sessionCookie)->not->toBeNull();
+
+    $this->withUnencryptedCookie($cookieName, $sessionCookie->getValue())
+        ->get($url)
         ->assertOk()
         ->assertSee('找不到账号')
         ->assertDontSee('找不到可通过此页面调整角色的账号。');
+
+    // The validation error is flash data and must not persist after this visit.
+    $this->get($url)
+        ->assertOk()
+        ->assertDontSee('找不到账号');
 
     $this->postJson($url.'/membership', $payload)
         ->assertUnprocessable()
