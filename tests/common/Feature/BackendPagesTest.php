@@ -61,3 +61,12 @@ it('uses an explicit backend permission when its route name differs', function (
         app('router')->getRoutes()->remove($route);
     }
 });
+
+it('keeps permission checkboxes visible without depending on generated utility CSS', function () {
+    $template = file_get_contents(resource_path('views/common/backend/roles/edit.blade.php'));
+
+    expect($template)
+        ->toContain('backend-permission-checkbox')
+        ->toContain('appearance:auto !important')
+        ->toContain('display:inline-block !important');
+});
