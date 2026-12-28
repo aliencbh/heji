@@ -2,7 +2,6 @@
 
 namespace App\common\Services;
 
-use App\common\Models\BackendRole;
 use App\Models\User;
 
 final class BackendAccess
@@ -23,8 +22,7 @@ final class BackendAccess
             return true;
         }
 
-        // Fail closed for retired, unknown and developer-only permissions.
-        // Stored role data must never override the current assignable catalog.
+        // Only currently assignable business permissions may be granted.
         if (! array_key_exists($page, BackendPages::labels())) {
             return false;
         }
@@ -32,12 +30,13 @@ final class BackendAccess
         $account = User::query()->with('backendRole')
             ->whereKey($user->getOriginal('id'))
             ->whereNotNull('email_verified_at')
-            ->first(['id', 'backend_role_id', 'is_site_admin']);
-        $role = $account?->is_site_admin
-            ? BackendRole::query()->where('system_key', BackendRole::ADMINISTRATOR)->first()
-            : $account?->backendRole;
+            ->first(['id', 'backend_role_id']);
 
-        return $role !== null && $role->system_key !== BackendRole::DEVELOPER
+        // The historical is_site_admin flag is never an authorization source.
+        // Only explicitly assigned, non-system roles can grant business access.
+        $role = $account?->backendRole;
+
+        return $role !== null && $role->system_key === null
             && in_array($page, $role->pages, true)
             && (! str_starts_with($page, 'categories.') || in_array('categories.index', $role->pages, true));
     }

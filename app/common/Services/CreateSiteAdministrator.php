@@ -13,6 +13,10 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
+/**
+ * Historical service name retained for callers that validate a site target.
+ * Account creation no longer grants the retired administrator privilege.
+ */
 class CreateSiteAdministrator
 {
     use ProfileValidationRules;
@@ -41,9 +45,6 @@ class CreateSiteAdministrator
     /** Create a new account only; never promote or overwrite an existing account. */
     public function create(string $username, string $email, string $password, string $confirmation): User
     {
-        // The command performs this check before calling the service, but the
-        // service must protect itself when another application path calls it.
-        // The dedicated testing environment has no site profile by design.
         if (config('heji.profile') !== null) {
             $this->assertTarget();
         }
@@ -51,7 +52,6 @@ class CreateSiteAdministrator
         $username = Str::lower(trim($username));
         $email = Str::lower(trim($email));
 
-        // Bcrypt accepts at most 72 bytes, not 72 Unicode characters.
         if (strlen($password) > 72) {
             throw ValidationException::withMessages(['password' => 'Password exceeds 72 bytes.']);
         }
@@ -68,7 +68,6 @@ class CreateSiteAdministrator
         ])->validate();
 
         return DB::transaction(function () use ($username, $email, $password): User {
-            // Serialize assignments of the reserved developer ID.
             DB::statement('LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE');
 
             if (User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
@@ -84,10 +83,29 @@ class CreateSiteAdministrator
                 'email' => $email,
                 'password' => $password,
             ]);
-            $user->is_site_admin = true;
+            $user->is_site_admin = false;
+
+            // Preserve the existing explicit site bootstrap rule. The first
+            // reserved account is a developer only after email verification.
             if (! User::query()->whereKey(User::DEVELOPER_ID)->exists()) {
                 $user->id = User::DEVELOPER_ID;
+            } else {
+                // An explicit bootstrap ID does not advance a PostgreSQL
+                // sequence. Consume reserved or occupied IDs safely.
+                do {
+                    $next = DB::selectOne("select nextval(pg_get_serial_sequence('users', 'id')) as id");
+                    if ($next === null || ! isset($next->id)) {
+                        throw new RuntimeException('User ID sequence is unavailable.');
+                    }
+                    $id = (int) $next->id;
+                    if ($id < 1) {
+                        throw new RuntimeException('Invalid user ID sequence.');
+                    }
+                } while ($id === User::DEVELOPER_ID || User::query()->whereKey($id)->exists());
+
+                $user->id = $id;
             }
+
             $user->save();
 
             return $user;

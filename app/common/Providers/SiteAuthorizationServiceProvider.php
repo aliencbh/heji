@@ -23,8 +23,10 @@ final class SiteAuthorizationServiceProvider extends ServiceProvider
         });
 
         foreach (['shop', 'stock', 'recipe'] as $module) {
+            // Retain the legacy ability name for compatibility, but never grant
+            // it through the retired administrator flag or a custom role.
             Gate::define($module.'.admin', fn (User $user): bool => $this->matchesSite($module)
-                && ($access->isDeveloper($user) || $this->isSiteAdministrator($user)));
+                && $access->isDeveloper($user));
             Gate::define($module.'.developer', fn (User $user): bool => $this->matchesSite($module)
                 && $access->isDeveloper($user));
 
@@ -33,16 +35,6 @@ final class SiteAuthorizationServiceProvider extends ServiceProvider
                     && $access->allows($user, $page));
             }
         }
-    }
-
-    private function isSiteAdministrator(User $user): bool
-    {
-        // Team membership and mutable in-memory attributes do not grant site access.
-        return $user->exists
-            && User::query()->whereKey($user->getOriginal('id'))
-                ->whereNotNull('email_verified_at')
-                ->where('is_site_admin', true)
-                ->exists();
     }
 
     private function matchesSite(string $module): bool

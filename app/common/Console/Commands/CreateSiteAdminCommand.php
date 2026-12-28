@@ -3,14 +3,16 @@
 namespace App\common\Console\Commands;
 
 use App\common\Services\CreateSiteAdministrator;
+use App\Models\User;
 use Illuminate\Console\Command;
 use Throwable;
 
 final class CreateSiteAdminCommand extends Command
 {
+    // Keep the old command name for existing deployment scripts.
     protected $signature = 'heji:admin:create';
 
-    protected $description = 'Interactively create a new administrator for the selected site';
+    protected $description = 'Interactively create an account for the selected site without administrator privileges';
 
     public function handle(CreateSiteAdministrator $creator): int
     {
@@ -22,7 +24,7 @@ final class CreateSiteAdminCommand extends Command
 
         try {
             $profile = $creator->assertTarget();
-            if (! $this->confirm('Create an administrator for '.$profile->value.'?')) {
+            if (! $this->confirm('Create an account for '.$profile->value.'? Account #1 is the reserved developer.')) {
                 $this->info('Cancelled.');
 
                 return self::FAILURE;
@@ -40,15 +42,16 @@ final class CreateSiteAdminCommand extends Command
                 return self::FAILURE;
             }
 
-            $creator->create($username, $email, $password, $confirmation);
+            $user = $creator->create($username, $email, $password, $confirmation);
         } catch (Throwable) {
-            // Do not print SQL, validation input, password hashes or stack traces.
-            $this->error('Administrator creation failed. Check the selected site, account, email and password requirements.');
+            $this->error('Account creation failed. Check the selected site, account, email and password requirements.');
 
             return self::FAILURE;
         }
 
-        $this->info('Administrator created. Verify the email through the normal login flow before accessing the backend.');
+        $this->info($user->id === User::DEVELOPER_ID
+            ? 'Reserved developer account created. Verify its email before accessing the backend.'
+            : 'Account created. Verify its email and assign a business role before accessing the backend.');
 
         return self::SUCCESS;
     }

@@ -8,6 +8,7 @@ use App\Concerns\ProfileValidationRules;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,14 +26,14 @@ final class BackendRoleController extends Controller
     {
         return view('common::backend.roles.index', [
             ...$this->viewData($request),
-            'roles' => BackendRole::query()->orderBy('id')->simplePaginate(25),
+            'roles' => $this->activeRoles()->orderBy('id')->simplePaginate(25),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:60', Rule::unique('backend_roles', 'name')],
+            'name' => ['required', 'string', 'max:60', Rule::notIn(['管理员']), Rule::unique('backend_roles', 'name')],
         ]);
 
         $role = BackendRole::query()->firstOrCreate(['name' => $data['name']], ['pages' => []]);
@@ -43,15 +44,13 @@ final class BackendRoleController extends Controller
 
     public function edit(Request $request, string $role): View
     {
-        $record = BackendRole::query()->findOrFail($role);
+        $record = $this->activeRoles()->findOrFail($role);
 
-        // Only list explicit memberships that this page is allowed to manage.
         $members = $record->system_key === BackendRole::DEVELOPER
             ? null
             : User::query()
                 ->where('backend_role_id', $record->id)
                 ->where('id', '<>', User::DEVELOPER_ID)
-                ->where('is_site_admin', false)
                 ->whereNotNull('username')
                 ->orderBy('username')
                 ->orderBy('id')
@@ -66,7 +65,7 @@ final class BackendRoleController extends Controller
 
     public function update(Request $request, string $role): RedirectResponse
     {
-        $record = BackendRole::query()->findOrFail($role);
+        $record = $this->activeRoles()->findOrFail($role);
         abort_if($record->system_key === BackendRole::DEVELOPER, 403);
         $pages = array_keys(BackendPages::labels());
         $data = $request->validate([
@@ -94,14 +93,13 @@ final class BackendRoleController extends Controller
         ]);
 
         DB::transaction(function () use ($data, $role): void {
-            $record = BackendRole::query()->lockForUpdate()->findOrFail($role);
+            $record = $this->activeRoles()->lockForUpdate()->findOrFail($role);
             abort_if($record->system_key === BackendRole::DEVELOPER, 403);
 
             $accountQuery = User::query()
                 ->where('username', Str::lower($data['username']));
 
-            // Row removals bind both identifiers so a stale username cannot
-            // accidentally remove the role from a different account.
+            // Bind both identifiers when removing a row.
             if ($data['operation'] === 'remove' && isset($data['account_id'])) {
                 $accountQuery->whereKey($data['account_id']);
             }
@@ -112,9 +110,12 @@ final class BackendRoleController extends Controller
                 throw ValidationException::withMessages(['username' => '找不到账号']);
             }
 
-            if ($account === null || $account->id === User::DEVELOPER_ID || $account->is_site_admin) {
+            // Former administrators are ordinary accounts and can now be
+            // assigned a role. Only the reserved developer remains protected.
+            if ($account === null || $account->id === User::DEVELOPER_ID) {
                 throw ValidationException::withMessages(['username' => '找不到可通过此页面调整角色的账号。']);
             }
+
             if ($data['operation'] === 'remove') {
                 if ($account->backend_role_id !== $record->id) {
                     throw ValidationException::withMessages(['username' => '此账号没有当前角色。']);
@@ -128,6 +129,7 @@ final class BackendRoleController extends Controller
             if ($account->email_verified_at === null) {
                 throw ValidationException::withMessages(['username' => '请先完成账号邮箱验证。']);
             }
+
             $account->forceFill(['backend_role_id' => $record->id])->save();
         }, attempts: 3);
 
@@ -137,7 +139,7 @@ final class BackendRoleController extends Controller
 
     public function confirmDeletion(Request $request, string $role): View
     {
-        $record = BackendRole::query()->findOrFail($role);
+        $record = $this->activeRoles()->findOrFail($role);
         abort_if($record->system_key !== null, 403);
         $view = $this->viewData($request);
 
@@ -158,12 +160,23 @@ final class BackendRoleController extends Controller
         abort_unless($request->query('confirmed_by') === (string) $request->user()?->getAuthIdentifier()
             && $request->query('confirmed_profile') === config('heji.profile'), 403);
 
-        $record = BackendRole::query()->findOrFail($role);
+        $record = $this->activeRoles()->findOrFail($role);
         abort_if($record->system_key !== null, 403);
         $record->delete();
 
         return redirect()->route($this->viewData($request)['rolesRoute'].'index', status: 303)
             ->with('role_status', '已删除角色。');
+    }
+
+    /** @return Builder<BackendRole> */
+    private function activeRoles(): Builder
+    {
+        // Fail closed even during a rolling deployment before the data
+        // migration has removed the retired administrator record.
+        return BackendRole::query()->where(function (Builder $query): void {
+            $query->whereNull('system_key')
+                ->orWhere('system_key', BackendRole::DEVELOPER);
+        });
     }
 
     /** @return array{siteName: string, homeRoute: string, rolesRoute: string} */
