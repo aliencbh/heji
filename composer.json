@@ -22,15 +22,15 @@
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
         "spatie/laravel-activitylog": "^4.10",
-        "spatie/laravel-backup": "^9.2",
+        "spatie/laravel-backup": "^10.0",
         "spatie/laravel-medialibrary": "^11.12",
-        "spatie/laravel-permission": "^6.16"
+        "spatie/laravel-permission": "^7.0"
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^3.5",
         "brainmaestro/composer-git-hooks": "^3.0",
         "fakerphp/faker": "^1.24",
-        "fruitcake/laravel-debugbar": "^3.15",
+        "fruitcake/laravel-debugbar": "^4.0",
         "larastan/larastan": "^3.9",
         "laravel/boost": "^2.2",
         "laravel/pail": "^1.2.5",
@@ -139,6 +139,16 @@
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,
+        "platform": {
+            "php": "8.6.0",
+            "ext-pcntl": "8.6.0",
+            "ext-posix": "8.6.0",
+            "ext-exif": "8.6.0",
+            "ext-zip": "1.22.0",
+            "ext-gd": "8.6.0",
+            "ext-intl": "8.6.0",
+            "ext-bcmath": "8.6.0"
+        },
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
