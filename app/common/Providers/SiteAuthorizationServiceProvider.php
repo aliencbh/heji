@@ -2,6 +2,7 @@
 
 namespace App\common\Providers;
 
+use App\common\Models\BackendRole;
 use App\common\Services\BackendAccess;
 use App\common\Services\BackendPages;
 use App\common\Services\RoleAdministrators;
@@ -47,6 +48,24 @@ final class SiteAuthorizationServiceProvider extends ServiceProvider
             Gate::define($module.'.roles.view', fn (User $user, string $roleId): bool => $this->matchesSite($module)
                 && ($access->isDeveloper($user) || $access->isManager($user)
                     || $administrators->manages($user, $roleId)));
+
+            Gate::define($module.'.roles.permissions', function (User $user, string $roleId) use ($module, $access, $administrators): bool {
+                if (! $this->matchesSite($module)) {
+                    return false;
+                }
+
+                if ($access->isDeveloper($user)) {
+                    return true;
+                }
+
+                if ($access->isManager($user)) {
+                    // The fixed manager role itself remains developer-managed.
+                    return BackendRole::query()->whereKey($roleId)
+                        ->whereNull('system_key')->where('name', '<>', '经理')->exists();
+                }
+
+                return $administrators->manages($user, $roleId);
+            });
 
             // Role-scoped identity remains separate from mutation abilities.
             Gate::define($module.'.roles.own', fn (User $user, string $roleId): bool => $this->matchesSite($module)

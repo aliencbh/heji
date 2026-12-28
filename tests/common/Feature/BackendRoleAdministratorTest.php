@@ -3,6 +3,7 @@
 use App\common\Foundation\SiteProfile;
 use App\common\Models\BackendRole;
 use App\common\Services\RoleAdministrators;
+use App\common\Services\RolePermissions;
 use App\common\Services\BackendPages;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -116,9 +117,9 @@ it('shows only the own role and view button to every administrator and no entry 
             ->and($html->querySelector('main form'))->toBeNull();
 
         $detail = $this->get($base.$path)->assertOk()
-            ->assertViewIs('common::backend.roles.readonly')
-            ->assertSee('财务的权限')->assertSee('data-assigned-permission="categories.index"', false)
-            ->assertDontSee('保存权限')->assertDontSee('分配此角色')
+            ->assertViewIs('common::backend.roles.edit')
+            ->assertSee('财务的权限')->assertSee('value="categories.index"', false)
+            ->assertSee('保存权限')->assertDontSee('分配此角色')
             ->assertDontSee('已分配账号');
 
         // The shared sidebar legitimately displays the signed-in account.
@@ -130,7 +131,12 @@ it('shows only the own role and view button to every administrator and no entry 
         expect($main)->not->toBeNull()
             ->and($account)->not->toBeNull()
             ->and($account->textContent)->toContain($actor->email)
-            ->and($main->querySelector('form'))->toBeNull();
+            ->and($main->querySelectorAll('form')->length)->toBe(1)
+            ->and($main->querySelector('form')->getAttribute('action'))->toBe($path)
+            ->and($main->querySelector('input[name="_method"]')->getAttribute('value'))->toBe('PATCH')
+            ->and($main->querySelector('input[name="permission_revision"]'))->not->toBeNull()
+            ->and($main->querySelector('input[name="username"]'))->toBeNull()
+            ->and($main->querySelector('input[value="categories.delete"]'))->toBeNull();
 
         $mainHtml = $detailHtml->saveHtml($main);
         foreach ([$this->first, $this->second, $this->foreign, $ordinary, $this->developer, $this->manager] as $member) {
@@ -175,7 +181,10 @@ it('blocks all forbidden writes and cross-role access for scoped administrators'
         $this->get($url.'/administrator')->assertForbidden();
         $this->patchJson($url.'/administrator', ['operation' => 'assign', 'username' => $this->second->username])->assertForbidden();
         $this->patchJson($url.'/administrator', ['operation' => 'revoke', 'account_id' => $this->first->id])->assertForbidden();
-        $this->patchJson($url, ['pages' => ['home']])->assertForbidden();
+        $this->patchJson($url, [
+            'pages' => ['home', 'categories.index', 'categories.delete'],
+            'permission_revision' => app(RolePermissions::class)->revision($role),
+        ])->assertForbidden();
         $this->postJson($url.'/membership', ['operation' => 'assign', 'username' => $this->foreign->username])->assertForbidden();
         $this->get($url.'/delete')->assertForbidden();
         $signed = URL::temporarySignedRoute($module.'.backend.roles.destroy', now()->addMinutes(5), [
@@ -233,7 +242,7 @@ it('lets the developer and manager see permitted buttons and delete business rol
 
     // The manager is permitted to delete an ordinary business role.
     $url = $base.'/roles/'.$this->role->id;
-    $this->get($url)->assertOk()->assertDontSee('保存权限');
+    $this->get($url)->assertOk()->assertSee('保存权限')->assertDontSee('分配此角色');
     $confirmation = $this->get($url.'/delete')->assertOk();
     $this->delete($base.$confirmation->viewData('deleteUrl'))->assertStatus(303);
     $this->assertModelMissing($this->role);

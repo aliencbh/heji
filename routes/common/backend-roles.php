@@ -29,12 +29,14 @@ return static function (string $module): void {
                 Route::delete('{role}', [BackendRoleController::class, 'destroy'])->middleware('signed:relative')->block()->name('destroy');
             });
 
-        // Permission and membership mutations remain developer-only until
-        // their scoped grant limits have been implemented.
+        Route::patch('{role}', [BackendRoleController::class, 'update'])
+            ->where('role', '(?i:[0-7][0-9a-hjkmnp-tv-z]{25})')
+            ->middleware('can:'.$module.'.roles.permissions,role')->block()->name('update');
+
+        // Membership mutations remain developer-only during this phase.
         Route::middleware('can:'.$module.'.developer')
             ->where(['role' => '(?i:[0-7][0-9a-hjkmnp-tv-z]{25})'])
             ->group(function (): void {
-                Route::patch('{role}', [BackendRoleController::class, 'update'])->block()->name('update');
                 Route::post('{role}/membership', [BackendRoleController::class, 'membership'])->block()->name('membership');
             });
     });

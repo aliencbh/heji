@@ -4,6 +4,7 @@ namespace App\common\Http\Controllers;
 
 use App\common\Models\BackendRole;
 use App\common\Services\BackendPages;
+use App\common\Services\RolePermissions;
 use App\common\Services\RoleAdministrators;
 use App\Concerns\ProfileValidationRules;
 use App\Http\Controllers\Controller;
@@ -73,7 +74,7 @@ final class BackendRoleController extends Controller
                 ->with('role_status', '已新增角色。');
         }
 
-        // The manager cannot edit permissions yet; return to the allowed list.
+        // Preserve the manager's established post-creation list workflow.
         return redirect()->route($view['rolesRoute'].'index', status: 303)
             ->with('role_status', '已新增角色。');
     }
@@ -84,16 +85,32 @@ final class BackendRoleController extends Controller
         Gate::authorize($view['rolesViewAbility'], [$role]);
         $record = $this->activeRoles()->findOrFail($role);
 
-        // The current phase grants scoped read access, not permission or
-        // membership mutations. Do not even load account data for this view.
-        if (Gate::denies($view['developerAbility'])) {
+        $developer = Gate::allows($view['developerAbility']);
+        $canEdit = $record->system_key === null
+            && Gate::allows($view['rolesPermissionsAbility'], [$role]);
+
+        if (! $developer && ! $canEdit) {
             return view('common::backend.roles.readonly', [
                 ...$view,
                 'role' => $record,
             ]);
         }
 
-        $members = $record->system_key === BackendRole::DEVELOPER
+        $editor = app(RolePermissions::class);
+        $allowed = $canEdit
+            ? $editor->allowed($request->user(), $view['module'], $record)
+            : [];
+        $permissionPages = [];
+        foreach (BackendPages::pages() as $key => $page) {
+            $page['actions'] = array_intersect_key($page['actions'], array_fill_keys($allowed, true));
+            if ($page['actions'] !== []) {
+                $permissionPages[$key] = $page;
+            }
+        }
+
+        // Membership is a separate ability. Do not load member account
+        // information for managers or scoped administrators in this phase.
+        $members = ! $developer || $record->system_key !== null
             ? null
             : User::query()
                 ->where('backend_role_id', $record->id)
@@ -107,27 +124,25 @@ final class BackendRoleController extends Controller
             ...$view,
             'role' => $record,
             'members' => $members,
+            'permissionPages' => $permissionPages,
+            'permissionRevision' => $editor->revision($record),
+            'limitedPermissions' => Gate::denies($view['rolesCreateAbility']),
         ]);
     }
 
     public function update(Request $request, string $role): RedirectResponse
     {
-        $record = $this->activeRoles()->findOrFail($role);
-        abort_if($record->system_key === BackendRole::DEVELOPER, 403);
-        $pages = array_keys(BackendPages::labels());
-        $data = $request->validate([
-            'pages' => ['sometimes', 'array', 'list', 'max:'.count($pages)],
-            'pages.*' => ['string', 'distinct:strict', Rule::in($pages)],
-        ]);
-        $selected = $data['pages'] ?? [];
-        $categoryPages = array_keys(BackendPages::groups()[BackendCategoryController::class] ?? []);
-        if (! in_array('categories.index', $selected, true) && array_intersect($selected, $categoryPages) !== []) {
-            throw ValidationException::withMessages(['pages' => '分配分类操作前，请先勾选分类管理。']);
-        }
+        $view = $this->viewData($request);
+        Gate::authorize($view['rolesPermissionsAbility'], [$role]);
 
-        $record->update(['pages' => $selected]);
+        app(RolePermissions::class)->save(
+            $request->user(),
+            $view['module'],
+            $role,
+            $request->only(['pages', 'permission_revision']),
+        );
 
-        return redirect()->route($this->viewData($request)['rolesRoute'].'edit', ['role' => $role], 303)
+        return redirect()->route($view['rolesRoute'].'edit', ['role' => $role], 303)
             ->with('role_status', '已保存页面权限。');
     }
 
@@ -238,7 +253,7 @@ final class BackendRoleController extends Controller
         });
     }
 
-    /** @return array{siteName: string, homeRoute: string, rolesRoute: string, rolesManageAbility: string, rolesCreateAbility: string, rolesAdministratorAbility: string, rolesViewAbility: string, rolesDeleteAbility: string, developerAbility: string} */
+    /** @return array{module: string, siteName: string, homeRoute: string, rolesRoute: string, rolesManageAbility: string, rolesCreateAbility: string, rolesAdministratorAbility: string, rolesViewAbility: string, rolesDeleteAbility: string, rolesPermissionsAbility: string, developerAbility: string} */
     private function viewData(Request $request): array
     {
         $module = Str::before((string) $request->route()?->getName(), '.');
@@ -250,6 +265,7 @@ final class BackendRoleController extends Controller
         };
 
         return [
+            'module' => $module,
             'siteName' => $site,
             'homeRoute' => $module.'.backend.home',
             'rolesRoute' => $module.'.backend.roles.',
@@ -258,6 +274,7 @@ final class BackendRoleController extends Controller
             'rolesAdministratorAbility' => $module.'.roles.administrator',
             'rolesViewAbility' => $module.'.roles.view',
             'rolesDeleteAbility' => $module.'.roles.delete',
+            'rolesPermissionsAbility' => $module.'.roles.permissions',
             'developerAbility' => $module.'.developer',
         ];
     }
