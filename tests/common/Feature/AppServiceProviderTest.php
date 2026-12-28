@@ -11,6 +11,7 @@ use Illuminate\Database\Console\WipeCommand;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Validation\Rules\Password;
 use Tests\TestCase;
 
@@ -20,6 +21,7 @@ it('registers the application provider and enables its defaults during normal bo
     expect(app()->getProvider(AppServiceProvider::class))->toBeInstanceOf(AppServiceProvider::class);
     expect(Date::now())->toBeInstanceOf(CarbonImmutable::class);
     expect(app()->environment())->toBe('testing');
+    expect(Vite::getFacadeRoot()->hotFile())->toBe(storage_path('framework/vite.hot'));
     expect(Password::default()->appliedRules())->toMatchArray([
         'min' => 8,
         'mixedCase' => false,
