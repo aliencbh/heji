@@ -5,6 +5,7 @@ namespace App\common\Http\Controllers;
 use App\common\Models\BackendRole;
 use App\common\Services\BackendPages;
 use App\common\Services\RolePermissions;
+use App\common\Services\RoleMemberships;
 use App\common\Services\RoleAdministrators;
 use App\Concerns\ProfileValidationRules;
 use App\Http\Controllers\Controller;
@@ -108,22 +109,17 @@ final class BackendRoleController extends Controller
             }
         }
 
-        // Membership is a separate ability. Do not load member account
-        // information for managers or scoped administrators in this phase.
-        $members = ! $developer || $record->system_key !== null
-            ? null
-            : User::query()
-                ->where('backend_role_id', $record->id)
-                ->where('id', '>', User::MANAGER_ID)
-                ->whereNotNull('username')
-                ->orderBy('username')
-                ->orderBy('id')
-                ->paginate(25, ['id', 'username'], 'members_page');
+        // Membership data is queried only after its independent role gate.
+        $members = $record->system_key === null
+            && Gate::allows($view['rolesMembershipAbility'], [$role])
+            ? app(RoleMemberships::class)->members($request->user(), $view['module'], $record)
+            : null;
 
         return view('common::backend.roles.edit', [
             ...$view,
             'role' => $record,
             'members' => $members,
+            'canTransferMembers' => Gate::allows($view['rolesCreateAbility']),
             'permissionPages' => $permissionPages,
             'permissionRevision' => $editor->revision($record),
             'limitedPermissions' => Gate::denies($view['rolesCreateAbility']),
@@ -148,53 +144,34 @@ final class BackendRoleController extends Controller
 
     public function membership(Request $request, string $role): RedirectResponse
     {
+        $view = $this->viewData($request);
+        Gate::authorize($view['rolesMembershipAbility'], [$role]);
+
+        $username = $request->input('username');
+        if (is_string($username)) {
+            $request->merge(['username' => Str::lower(trim($username))]);
+        }
+
         $data = $request->validate([
             'username' => $this->usernameFormatRules(),
             'operation' => ['required', 'string', Rule::in(['assign', 'remove'])],
-            'account_id' => ['sometimes', 'required', 'integer', 'min:1'],
+            'account_id' => [
+                Rule::requiredIf($request->input('operation') === 'remove' && Gate::denies($view['developerAbility'])),
+                'prohibited_if:operation,assign',
+                'nullable', 'integer', 'min:1',
+            ],
         ]);
 
-        DB::transaction(function () use ($data, $role): void {
-            $record = $this->activeRoles()->lockForUpdate()->findOrFail($role);
-            abort_if($record->system_key === BackendRole::DEVELOPER, 403);
+        app(RoleMemberships::class)->change(
+            $request->user(),
+            $view['module'],
+            $role,
+            $data['operation'],
+            $data['username'],
+            isset($data['account_id']) ? (int) $data['account_id'] : null,
+        );
 
-            $accountQuery = User::query()
-                ->where('username', Str::lower($data['username']));
-
-            // Bind both identifiers when removing a row.
-            if ($data['operation'] === 'remove' && isset($data['account_id'])) {
-                $accountQuery->whereKey($data['account_id']);
-            }
-
-            $account = $accountQuery->lockForUpdate()->first();
-
-            if ($data['operation'] === 'assign' && $account === null) {
-                throw ValidationException::withMessages(['username' => '找不到账号']);
-            }
-
-            // Neither reserved identity can be reassigned as a business member.
-            if ($account === null || $account->id <= User::MANAGER_ID) {
-                throw ValidationException::withMessages(['username' => '找不到可通过此页面调整角色的账号。']);
-            }
-
-            if ($data['operation'] === 'remove') {
-                if ($account->backend_role_id !== $record->id) {
-                    throw ValidationException::withMessages(['username' => '此账号没有当前角色。']);
-                }
-
-                $account->forceFill(['backend_role_id' => null])->save();
-
-                return;
-            }
-
-            if ($account->email_verified_at === null) {
-                throw ValidationException::withMessages(['username' => '请先完成账号邮箱验证。']);
-            }
-
-            $account->forceFill(['backend_role_id' => $record->id])->save();
-        }, attempts: 3);
-
-        return redirect()->route($this->viewData($request)['rolesRoute'].'edit', ['role' => $role], 303)
+        return redirect()->route($view['rolesRoute'].'edit', ['role' => $role], 303)
             ->with('role_status', $data['operation'] === 'assign' ? '已分配账号角色。' : '已移除账号角色。');
     }
 
@@ -253,7 +230,7 @@ final class BackendRoleController extends Controller
         });
     }
 
-    /** @return array{module: string, siteName: string, homeRoute: string, rolesRoute: string, rolesManageAbility: string, rolesCreateAbility: string, rolesAdministratorAbility: string, rolesViewAbility: string, rolesDeleteAbility: string, rolesPermissionsAbility: string, developerAbility: string} */
+    /** @return array{module: string, siteName: string, homeRoute: string, rolesRoute: string, rolesManageAbility: string, rolesCreateAbility: string, rolesAdministratorAbility: string, rolesViewAbility: string, rolesDeleteAbility: string, rolesPermissionsAbility: string, rolesMembershipAbility: string, developerAbility: string} */
     private function viewData(Request $request): array
     {
         $module = Str::before((string) $request->route()?->getName(), '.');
@@ -275,6 +252,7 @@ final class BackendRoleController extends Controller
             'rolesViewAbility' => $module.'.roles.view',
             'rolesDeleteAbility' => $module.'.roles.delete',
             'rolesPermissionsAbility' => $module.'.roles.permissions',
+            'rolesMembershipAbility' => $module.'.roles.membership',
             'developerAbility' => $module.'.developer',
         ];
     }

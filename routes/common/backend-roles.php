@@ -33,11 +33,8 @@ return static function (string $module): void {
             ->where('role', '(?i:[0-7][0-9a-hjkmnp-tv-z]{25})')
             ->middleware('can:'.$module.'.roles.permissions,role')->block()->name('update');
 
-        // Membership mutations remain developer-only during this phase.
-        Route::middleware('can:'.$module.'.developer')
-            ->where(['role' => '(?i:[0-7][0-9a-hjkmnp-tv-z]{25})'])
-            ->group(function (): void {
-                Route::post('{role}/membership', [BackendRoleController::class, 'membership'])->block()->name('membership');
-            });
+        Route::post('{role}/membership', [BackendRoleController::class, 'membership'])
+            ->where('role', '(?i:[0-7][0-9a-hjkmnp-tv-z]{25})')
+            ->middleware('can:'.$module.'.roles.membership,role')->block()->name('membership');
     });
 };

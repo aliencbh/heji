@@ -37,7 +37,7 @@ beforeEach(function () {
     $this->url = $this->base.'/roles/'.$this->role->id;
 });
 
-it('allows the developer and manager to grant business permissions on each backend without opening membership management', function (SiteProfile $profile, string $module) {
+it('allows the developer and manager to grant business permissions and manage business membership on each backend', function (SiteProfile $profile, string $module) {
     config(['heji.profile' => $profile->value]);
     $base = 'https://'.$module.'.laravel.backend';
     $url = $base.'/roles/'.$this->role->id;
@@ -54,12 +54,8 @@ it('allows the developer and manager to grant business permissions on each backe
             ->assertDontSee('value="roles.permissions"', false)
             ->assertDontSee('value="database-audit.index"', false);
 
-        if ($actor->is($this->manager)) {
-            $response->assertDontSee('分配此角色')->assertDontSee('已分配账号');
-            expect($response->viewData('members'))->toBeNull();
-        } else {
-            $response->assertSee('分配此角色')->assertSee('已分配账号');
-        }
+        $response->assertSee('分配此角色')->assertSee('已分配账号');
+        expect($response->viewData('members')->total())->toBe(3);
 
         $selected = $actor->is($this->developer)
             ? ['home', 'categories.index', 'categories.create']
@@ -80,8 +76,9 @@ it('allows the developer and manager to grant business permissions on each backe
             ->and($this->ordinary->fresh()->backend_role_id)->toBe($this->role->id);
     }
 
+    // A delegated removal must include the row's account ID.
     $this->postJson($url.'/membership', ['operation' => 'remove', 'username' => $this->ordinary->username])
-        ->assertForbidden();
+        ->assertUnprocessable()->assertJsonValidationErrors('account_id');
     expect(Gate::forUser($this->ordinary)->allows($module.'.backend.categories.delete'))->toBeTrue();
     expect(Gate::forUser($this->manager)->allows($module.'.developer'))->toBeFalse();
 })->with([
@@ -103,14 +100,14 @@ it('allows every scoped administrator to retain or revoke own grants but never r
 
     $response = $this->actingAs($this->admin)->get($url)->assertOk()
         ->assertSee('保存权限')->assertSee('只能保留或取消当前已分配的权限')
-        ->assertDontSee('分配此角色')->assertDontSee('已分配账号')
+        ->assertSee('分配此角色')->assertSee('已分配账号')
         ->assertDontSee('value="categories.delete"', false);
     $html = \Dom\HTMLDocument::createFromString($response->getContent() ?: '', overrideEncoding: 'UTF-8');
     $form = $html->querySelector('main form');
     expect($form)->not->toBeNull()
         ->and($form->querySelector('input[name="_token"]'))->not->toBeNull()
         ->and($form->querySelectorAll('input[name="pages[]"]')->length)->toBe(3)
-        ->and($response->viewData('members'))->toBeNull();
+        ->and($response->viewData('members')->total())->toBe(3);
 
     $revision = $response->viewData('permissionRevision');
     $this->patchJson($url, [

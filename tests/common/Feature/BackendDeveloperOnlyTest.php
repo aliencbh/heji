@@ -124,6 +124,7 @@ it('protects every registered developer endpoint including signed destructive ac
             $prefix.'roles.store' => $module.'.roles.create',
             $prefix.'roles.edit' => $module.'.roles.view,role',
             $prefix.'roles.update' => $module.'.roles.permissions,role',
+            $prefix.'roles.membership' => $module.'.roles.membership,role',
             $prefix.'roles.confirm-deletion',
             $prefix.'roles.destroy' => $module.'.roles.delete',
             $prefix.'roles.administrator.edit',
@@ -174,7 +175,7 @@ it('protects every registered developer endpoint including signed destructive ac
     ]);
     $this->actingAs($fixedManager);
     foreach ($endpoints as [$method, $url, $ability]) {
-        if (in_array($ability, [$module.'.developer', $module.'.roles.permissions,role'], true)) {
+        if (in_array($ability, [$module.'.developer', $module.'.roles.permissions,role', $module.'.roles.membership,role'], true)) {
             $this->call($method, $url)->assertForbidden();
         }
     }

@@ -136,7 +136,7 @@ it('creates an empty ordinary role for the manager and developer without trustin
         ->and(BackendRole::query()->count())->toBe($before + 1);
 
     $this->get($base.'/roles')->assertOk()->assertSee($payload['name']);
-    $this->get($base.'/roles/'.$created->id)->assertOk()->assertSee('保存权限')->assertDontSee('分配此角色');
+    $this->get($base.'/roles/'.$created->id)->assertOk()->assertSee('保存权限')->assertSee('分配此角色');
 
     $response = $this->actingAs($this->developer)->post($base.'/roles', ['name' => '开发员新增测试角色'])
         ->assertStatus(303);

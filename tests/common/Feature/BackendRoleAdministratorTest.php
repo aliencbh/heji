@@ -119,11 +119,11 @@ it('shows only the own role and view button to every administrator and no entry 
         $detail = $this->get($base.$path)->assertOk()
             ->assertViewIs('common::backend.roles.edit')
             ->assertSee('财务的权限')->assertSee('value="categories.index"', false)
-            ->assertSee('保存权限')->assertDontSee('分配此角色')
-            ->assertDontSee('已分配账号');
+            ->assertSee('保存权限')->assertSee('分配此角色')
+            ->assertSee('已分配账号')->assertSee('共 3 个账号');
 
-        // The shared sidebar legitimately displays the signed-in account.
-        // The role detail itself must not expose any member account data.
+        // The sidebar displays the signed-in account. The member list may
+        // expose own-role login names only, never other members' emails.
         $detailHtml = \Dom\HTMLDocument::createFromString($detail->getContent() ?: '', overrideEncoding: 'UTF-8');
         $main = $detailHtml->querySelector('main#backend-content');
         $account = $detailHtml->querySelector('#backend-account .backend-account-details');
@@ -131,11 +131,13 @@ it('shows only the own role and view button to every administrator and no entry 
         expect($main)->not->toBeNull()
             ->and($account)->not->toBeNull()
             ->and($account->textContent)->toContain($actor->email)
-            ->and($main->querySelectorAll('form')->length)->toBe(1)
+            ->and($main->querySelectorAll('form')->length)->toBe(3)
             ->and($main->querySelector('form')->getAttribute('action'))->toBe($path)
             ->and($main->querySelector('input[name="_method"]')->getAttribute('value'))->toBe('PATCH')
             ->and($main->querySelector('input[name="permission_revision"]'))->not->toBeNull()
-            ->and($main->querySelector('input[name="username"]'))->toBeNull()
+            ->and($main->querySelector('input[name="username"]'))->not->toBeNull()
+            ->and($main->querySelectorAll('form[data-confirm-role-removal]')->length)->toBe(1)
+            ->and($main->querySelector('form[data-confirm-role-removal]')->getAttribute('data-confirm-role-removal'))->toBe($ordinary->username)
             ->and($main->querySelector('input[value="categories.delete"]'))->toBeNull();
 
         $mainHtml = $detailHtml->saveHtml($main);
@@ -149,9 +151,10 @@ it('shows only the own role and view button to every administrator and no entry 
             }
         }
 
-        foreach ([$this->first, $this->second, $this->foreign] as $member) {
-            expect($mainHtml)->not->toContain(e($member->username));
+        foreach ([$this->first, $this->second, $ordinary] as $member) {
+            expect($mainHtml)->toContain(e($member->username));
         }
+        expect($mainHtml)->not->toContain(e($this->foreign->username));
 
         $this->get($base.'/roles/'.$this->otherRole->id)->assertForbidden();
     }
@@ -242,7 +245,7 @@ it('lets the developer and manager see permitted buttons and delete business rol
 
     // The manager is permitted to delete an ordinary business role.
     $url = $base.'/roles/'.$this->role->id;
-    $this->get($url)->assertOk()->assertSee('保存权限')->assertDontSee('分配此角色');
+    $this->get($url)->assertOk()->assertSee('保存权限')->assertSee('分配此角色');
     $confirmation = $this->get($url.'/delete')->assertOk();
     $this->delete($base.$confirmation->viewData('deleteUrl'))->assertStatus(303);
     $this->assertModelMissing($this->role);
@@ -390,13 +393,13 @@ it('audits administrator grants and revocations without recording passwords', fu
 });
 
 it('never makes role-management gates assignable business permissions', function () {
-    foreach (['manage', 'create', 'administrator', 'own', 'view', 'delete'] as $ability) {
+    foreach (['manage', 'create', 'administrator', 'own', 'view', 'delete', 'membership'] as $ability) {
         Route::get('/role-catalog-'.$ability, fn (): string => 'ok')
             ->middleware(['can:shop.backend.private-'.$ability.'.index', 'can:shop.roles.'.$ability.',role'])
             ->name('shop.backend.private-'.$ability.'.index');
     }
     $labels = BackendPages::labels();
-    foreach (['manage', 'create', 'administrator', 'own', 'view', 'delete'] as $ability) {
+    foreach (['manage', 'create', 'administrator', 'own', 'view', 'delete', 'membership'] as $ability) {
         expect($labels)->not->toHaveKey('roles.'.$ability)->not->toHaveKey('private-'.$ability.'.index');
     }
 });

@@ -50,7 +50,11 @@
             <section aria-labelledby="backend-role-members-heading"
                      class="mt-5 grid min-w-0 max-w-xl gap-4 rounded-xl border border-border bg-card p-5 text-sm">
                 <h2 id="backend-role-members-heading" class="text-base font-semibold">账号角色</h2>
-                <p class="text-muted-foreground">分配后，此角色会替换该账号当前通过页面分配的角色。</p>
+                @if ($canTransferMembers)
+                    <p class="text-muted-foreground">分配后，此角色会替换该账号当前通过页面分配的角色。更换角色时，原角色管理员身份自动取消。</p>
+                @else
+                    <p class="text-muted-foreground">只能分配尚未分配角色且已验证邮箱的账号，或移除当前角色的普通成员。</p>
+                @endif
 
                 <form method="POST" action="{{ route($rolesRoute.'membership', ['role' => $role->id], absolute: false) }}"
                       class="grid min-w-0 gap-3">
@@ -91,24 +95,31 @@
                                 @forelse ($members as $member)
                                     <tr>
                                         <td class="whitespace-nowrap px-3 py-2 tabular-nums">{{ $members->firstItem() + $loop->index }}</td>
-                                        <td class="break-all px-3 py-2 font-medium">{{ $member->username }}</td>
+                                        <td class="break-all px-3 py-2 font-medium">
+                                            {{ $member->username }}
+                                            @if ($member->is_role_admin)
+                                                <span class="ml-1 text-xs text-muted-foreground">（角色管理员）</span>
+                                            @endif
+                                        </td>
                                         <td class="whitespace-nowrap px-3 py-2 text-right">
-                                            <form method="POST"
-                                                  action="{{ route($rolesRoute.'membership', ['role' => $role->id], absolute: false) }}"
-                                                  data-confirm-role-removal="{{ $member->username }}">
-                                                @csrf
-                                                <input type="hidden" name="operation" value="remove">
-                                                <input type="hidden" name="username" value="{{ $member->username }}">
-                                                <input type="hidden" name="account_id" value="{{ $member->id }}">
-                                                <button type="submit" data-role-removal-submit disabled
-                                                        aria-label="删除 {{ $member->username }} 的角色关联"
-                                                        class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-destructive px-3 font-medium text-destructive hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive disabled:cursor-not-allowed disabled:opacity-50">
-                                                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0">
-                                                        <path d="M3 6h18M9 6V4h6v2m4 0-1 14H6L5 6m5 4v6m4-6v6"/>
-                                                    </svg>
-                                                    删除
-                                                </button>
-                                            </form>
+                                            @if ($canTransferMembers || ! $member->is_role_admin)
+                                                <form method="POST"
+                                                      action="{{ route($rolesRoute.'membership', ['role' => $role->id], absolute: false) }}"
+                                                      data-confirm-role-removal="{{ $member->username }}">
+                                                    @csrf
+                                                    <input type="hidden" name="operation" value="remove">
+                                                    <input type="hidden" name="username" value="{{ $member->username }}">
+                                                    <input type="hidden" name="account_id" value="{{ $member->id }}">
+                                                    <button type="submit" data-role-removal-submit disabled
+                                                            aria-label="删除 {{ $member->username }} 的角色关联"
+                                                            class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-destructive px-3 font-medium text-destructive hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive disabled:cursor-not-allowed disabled:opacity-50">
+                                                        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0">
+                                                            <path d="M3 6h18M9 6V4h6v2m4 0-1 14H6L5 6m5 4v6m4-6v6"/>
+                                                        </svg>
+                                                        删除
+                                                    </button>
+                                                </form>
+                                            @endif
                                         </td>
                                     </tr>
                                 @empty

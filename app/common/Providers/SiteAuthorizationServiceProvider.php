@@ -49,7 +49,7 @@ final class SiteAuthorizationServiceProvider extends ServiceProvider
                 && ($access->isDeveloper($user) || $access->isManager($user)
                     || $administrators->manages($user, $roleId)));
 
-            Gate::define($module.'.roles.permissions', function (User $user, string $roleId) use ($module, $access, $administrators): bool {
+            $manageBusinessRole = function (User $user, string $roleId) use ($module, $access, $administrators): bool {
                 if (! $this->matchesSite($module)) {
                     return false;
                 }
@@ -65,7 +65,10 @@ final class SiteAuthorizationServiceProvider extends ServiceProvider
                 }
 
                 return $administrators->manages($user, $roleId);
-            });
+            };
+
+            Gate::define($module.'.roles.permissions', $manageBusinessRole);
+            Gate::define($module.'.roles.membership', $manageBusinessRole);
 
             // Role-scoped identity remains separate from mutation abilities.
             Gate::define($module.'.roles.own', fn (User $user, string $roleId): bool => $this->matchesSite($module)
