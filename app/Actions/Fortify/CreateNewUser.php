@@ -5,9 +5,11 @@ namespace App\Actions\Fortify;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
+use RuntimeException;
 
 class CreateNewUser implements CreatesNewUsers
 {
@@ -32,10 +34,20 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
-        return User::create([
-            'username' => $validated['username'],
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-        ]);
+        return DB::transaction(function () use ($validated): User {
+            $user = User::create([
+                'username' => $validated['username'],
+                'email' => $validated['email'],
+                'password' => $validated['password'],
+            ]);
+
+            // The migration reserves IDs 1 and 2 at the sequence level.
+            // Roll back the entire registration if that invariant is broken.
+            if ($user->id <= User::MANAGER_ID) {
+                throw new RuntimeException('The reserved account ID policy is not installed.');
+            }
+
+            return $user;
+        }, attempts: 3);
     }
 }

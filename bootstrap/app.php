@@ -6,6 +6,7 @@ use App\common\Console\Commands\DatabaseBackupCommand;
 use App\common\Console\Commands\DeploySiteDatabaseCommand;
 use App\common\Console\Commands\GrantSiteDeveloperCommand;
 use App\common\Console\Commands\ImportTestLogsCommand;
+use App\common\Console\Commands\ProvisionSiteManagerCommand;
 use App\common\Console\Commands\SecureDatabaseAuditCommand;
 use App\common\Console\Commands\SetupApplicationCommand;
 use App\common\Foundation\SiteApplication;
@@ -38,6 +39,7 @@ return SiteApplication::configure(basePath: dirname(__DIR__))
         CreateSiteAdminCommand::class,
         ClearSiteAccountsCommand::class,
         GrantSiteDeveloperCommand::class,
+        ProvisionSiteManagerCommand::class,
         ImportTestLogsCommand::class,
         DatabaseBackupCommand::class,
         DeploySiteDatabaseCommand::class,
@@ -54,7 +56,6 @@ return SiteApplication::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureShopProfile::class);
         $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureStockProfile::class);
         $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureRecipeProfile::class);
-
         $middleware->web(append: [
             AuthenticateSession::class,
             IdentifyDatabaseAuditActor::class,

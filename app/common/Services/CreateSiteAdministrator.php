@@ -45,7 +45,66 @@ class CreateSiteAdministrator
     /** Create a new account only; never promote or overwrite an existing account. */
     public function create(string $username, string $email, string $password, string $confirmation): User
     {
-        if (config('heji.profile') !== null) {
+        return $this->createAccount($username, $email, $password, $confirmation, false);
+    }
+
+    /** Explicitly provision the reserved manager account, never a replacement. */
+    public function createManager(string $username, string $email, string $password, string $confirmation): User
+    {
+        return $this->createAccount($username, $email, $password, $confirmation, true);
+    }
+
+    /** Activate an existing verified ID 2 only after its owner is confirmed. */
+    public function confirmManager(string $username, string $email): User
+    {
+        $this->assertManagerTarget();
+
+        $username = Str::lower(trim($username));
+        $email = Str::lower(trim($email));
+
+        Validator::make(['username' => $username, 'email' => $email], [
+            'username' => $this->usernameFormatRules(),
+            'email' => ['required', 'string', 'email', 'max:255'],
+        ])->validate();
+
+        return DB::transaction(function () use ($username, $email): User {
+            DB::statement('LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE');
+            $this->requireVerifiedDeveloper();
+
+            $account = User::query()->lockForUpdate()->find(User::MANAGER_ID);
+
+            if ($account === null || $account->username !== $username
+                || $account->email !== $email || $account->email_verified_at === null) {
+                throw ValidationException::withMessages(['username' => 'The verified reserved manager account does not match.']);
+            }
+
+            if ($account->manager_confirmed_at === null) {
+                $account->forceFill(['manager_confirmed_at' => now()])->save();
+            }
+
+            return $account;
+        }, attempts: 3);
+    }
+
+    private function requireVerifiedDeveloper(): void
+    {
+        if (! User::query()->whereKey(User::DEVELOPER_ID)->whereNotNull('email_verified_at')->exists()) {
+            throw new RuntimeException('A verified reserved developer account is required first.');
+        }
+    }
+
+    private function assertManagerTarget(): void
+    {
+        if (config('heji.profile') !== null || ! app()->environment('testing')) {
+            $this->assertTarget();
+        }
+    }
+
+    private function createAccount(string $username, string $email, string $password, string $confirmation, bool $manager): User
+    {
+        if ($manager) {
+            $this->assertManagerTarget();
+        } elseif (config('heji.profile') !== null) {
             $this->assertTarget();
         }
 
@@ -67,8 +126,16 @@ class CreateSiteAdministrator
             'password' => ['required', 'string', 'confirmed', Password::min(16)->mixedCase()->letters()->numbers()->symbols()->uncompromised()],
         ])->validate();
 
-        return DB::transaction(function () use ($username, $email, $password): User {
+        return DB::transaction(function () use ($username, $email, $password, $manager): User {
             DB::statement('LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE');
+
+            if ($manager) {
+                $this->requireVerifiedDeveloper();
+
+                if (User::query()->whereKey(User::MANAGER_ID)->exists()) {
+                    throw ValidationException::withMessages(['username' => 'The reserved manager account already exists.']);
+                }
+            }
 
             if (User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
                 throw ValidationException::withMessages(['email' => 'Account already exists.']);
@@ -85,13 +152,14 @@ class CreateSiteAdministrator
             ]);
             $user->is_site_admin = false;
 
-            // Preserve the existing explicit site bootstrap rule. The first
-            // reserved account is a developer only after email verification.
-            if (! User::query()->whereKey(User::DEVELOPER_ID)->exists()) {
+            if ($manager) {
+                $user->id = User::MANAGER_ID;
+                $user->manager_confirmed_at = now();
+            } elseif (! User::query()->whereKey(User::DEVELOPER_ID)->exists()) {
                 $user->id = User::DEVELOPER_ID;
             } else {
-                // An explicit bootstrap ID does not advance a PostgreSQL
-                // sequence. Consume reserved or occupied IDs safely.
+                // Never allocate either reserved ID to an ordinary account.
+                // Also handle a sequence behind explicitly inserted accounts.
                 do {
                     $next = DB::selectOne("select nextval(pg_get_serial_sequence('users', 'id')) as id");
                     if ($next === null || ! isset($next->id)) {
@@ -101,7 +169,7 @@ class CreateSiteAdministrator
                     if ($id < 1) {
                         throw new RuntimeException('Invalid user ID sequence.');
                     }
-                } while ($id === User::DEVELOPER_ID || User::query()->whereKey($id)->exists());
+                } while ($id <= User::MANAGER_ID || User::query()->whereKey($id)->exists());
 
                 $user->id = $id;
             }
@@ -109,6 +177,6 @@ class CreateSiteAdministrator
             $user->save();
 
             return $user;
-        });
+        }, attempts: 3);
     }
 }

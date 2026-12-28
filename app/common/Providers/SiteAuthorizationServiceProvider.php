@@ -29,6 +29,8 @@ final class SiteAuthorizationServiceProvider extends ServiceProvider
                 && $access->isDeveloper($user));
             Gate::define($module.'.developer', fn (User $user): bool => $this->matchesSite($module)
                 && $access->isDeveloper($user));
+            Gate::define($module.'.manager', fn (User $user): bool => $this->matchesSite($module)
+                && $access->isManager($user));
 
             foreach (array_keys(BackendPages::labels()) as $page) {
                 Gate::define($module.'.backend.'.$page, fn (User $user): bool => $this->matchesSite($module)

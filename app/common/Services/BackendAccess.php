@@ -12,6 +12,17 @@ final class BackendAccess
             && User::query()->whereKey(User::DEVELOPER_ID)->whereNotNull('email_verified_at')->exists();
     }
 
+    public function isManager(User $user): bool
+    {
+        // ID 2 alone is insufficient on an upgraded database: an ordinary
+        // account may already own that ID. Require explicit provisioning.
+        return $user->exists && $user->getOriginal('id') === User::MANAGER_ID
+            && User::query()->whereKey(User::MANAGER_ID)
+                ->whereNotNull('email_verified_at')
+                ->whereNotNull('manager_confirmed_at')
+                ->exists();
+    }
+
     public function allows(User $user, string $page): bool
     {
         if (! $user->exists) {
