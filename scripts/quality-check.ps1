@@ -25,17 +25,31 @@ try {
     [Environment]::SetEnvironmentVariable('SHELL_VERBOSITY', $null, 'Process')
     [Environment]::SetEnvironmentVariable('COMPOSER_DEBUG_EVENTS', $null, 'Process')
     Write-Host 'PHP extensions verified.'
-    $binary = $env:COMPOSER_BINARY
-    if ($binary -and (Test-Path -LiteralPath $binary -PathType Leaf) -and $binary.EndsWith('.phar', [StringComparison]::OrdinalIgnoreCase)) {
-        $report = & php $binary --no-ansi check-platform-reqs --format=json
-    } else {
-        $report = & composer --no-ansi check-platform-reqs --format=json
-    }
+    $stdout = Join-Path $temp 'platform.json'
+    $stderr = Join-Path $temp 'platform.stderr'
+    $command = 'composer --no-ansi check-platform-reqs --format=json 1>"{0}" 2>"{1}"' -f $stdout, $stderr
+    & cmd.exe /d /c $command
     $code = $LASTEXITCODE
     Write-Host "Composer platform report exit code: $code"
-    if (!$report) { throw 'Composer produced no platform report.' }
-    $verified = $report | & php scripts/check-platform-requirements.php --check $code
-    if ($LASTEXITCODE -ne 0 -or ($verified -join "`n") -ne "Platform requirements passed.") { throw 'Platform requirements failed.' }
+    if (!(Test-Path -LiteralPath $stdout -PathType Leaf)) {
+        throw 'Composer produced no platform report.'
+    }
+    if (Test-Path -LiteralPath $stderr -PathType Leaf) {
+        Get-Content -LiteralPath $stderr | ForEach-Object { Write-Host $_ }
+    }
+    $probe = Join-Path $temp 'verify-report.php'
+    $lines = @(
+        '<?php',
+        'require getcwd()."/scripts/check-platform-requirements.php";',
+        '$json = file_get_contents($argv[1]);',
+        'if ($json === false || !hejiPlatformReportPasses($json, (int)$argv[2], PHP_OS_FAMILY === "Windows")) { exit(1); }',
+        'echo "Platform requirements passed.\n";'
+    )
+    $lines | Set-Content -LiteralPath $probe -Encoding ASCII
+    $verified = & php $probe $stdout $code
+    if ($LASTEXITCODE -ne 0 -or ($verified -join "`n") -ne "Platform requirements passed.") {
+        throw 'Platform requirements failed.'
+    }
     Write-Host $verified
     Write-Host 'Environment verification completed.'
     if (!$EnvironmentOnly) {
@@ -51,6 +65,8 @@ try {
     [Environment]::SetEnvironmentVariable('PHP_INI_SCAN_DIR', $old, 'Process')
     if (Test-Path -LiteralPath $temp) {
         Remove-Item -LiteralPath $temp -Recurse -Force
+        if (Test-Path -LiteralPath $temp) { throw "Temporary file cleanup failed." }
+        Write-Host "Temporary files removed."
     }
 }
 

@@ -108,6 +108,8 @@
         "quality:check:common": [
             "Composer\\Config::disableProcessTimeout",
             "@php scripts/test-platform-requirements.php",
+            "@php scripts/test-update-boost.php",
+            "@php scripts/test-git-hook.php",
             "@composer validate --strict",
             "@composer audit",
             "npm audit",
@@ -147,7 +149,7 @@
         ],
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
-            "@php artisan boost:update --ansi",
+            "@php scripts/update-boost.php",
             "cghooks update"
         ],
         "post-root-package-install": [
@@ -187,9 +189,10 @@
         },
         "hooks": {
             "pre-commit": [
-                "echo '正在执行 PHP 代码风格与静态类型检查...'",
-                "@php vendor/bin/pint --dirty --parallel",
-                "@php vendor/phpstan/phpstan/phpstan.phar analyse --configuration=phpstan.neon --memory-limit=1G"
+                "set -e",
+                "echo 'Running PHP code style and static analysis checks...'",
+                "php vendor/bin/pint --parallel --test",
+                "php vendor/phpstan/phpstan/phpstan.phar analyse --configuration=phpstan.neon --memory-limit=1G"
             ]
         }
     },

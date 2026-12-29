@@ -4,29 +4,15 @@ use App\common\Foundation\SiteProfile;
 use App\common\Models\BackendDatabaseBackup;
 use App\common\Models\BackendDatabaseBackupSetting;
 use App\common\Services\DatabaseBackupDumper;
-use App\common\Services\DatabaseBackupException;
 use App\common\Services\DatabaseBackupManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Tests\common\Support\FakeDatabaseBackupDumper;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)->use(RefreshDatabase::class);
-
-final class FakeDatabaseBackupDumper implements DatabaseBackupDumper
-{
-    public function __construct(public bool $fail = false, public string $contents = 'complete PostgreSQL dump') {}
-
-    public function dump(string $path): void
-    {
-        if ($this->fail) {
-            throw new DatabaseBackupException('测试备份失败。');
-        }
-
-        File::put($path, $this->contents);
-    }
-}
 
 beforeEach(function (): void {
     $this->withoutVite();

@@ -1,11 +1,13 @@
 <?php
 
 declare(strict_types=1);
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
 
 require __DIR__.'/../vendor/autoload.php';
 
 $app = require __DIR__.'/../bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 
 $port = getenv('HEJI_CI_TEST_DB_PORT');
 $c = config('database.connections.pgsql');
@@ -47,7 +49,7 @@ foreach ($entries as $entry) {
     }
 }
 
-$db = Illuminate\Support\Facades\DB::connection('pgsql');
+$db = DB::connection('pgsql');
 $identity = $db->selectOne('select current_database() as db, current_user as usr');
 if ($identity->db !== 'heji_testing' || $identity->usr !== 'heji_testing') {
     throw new RuntimeException('Unexpected CI database identity.');

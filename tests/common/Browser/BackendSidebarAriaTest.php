@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Common\Browser;
+namespace Tests\common\Browser;
 
 use Tests\TestCase;
 
@@ -35,8 +35,8 @@ class BackendSidebarAriaTest extends TestCase
         $this->assertStringContainsString("label: '工作台'", $script);
         $this->assertStringContainsString("label: '开发者'", $script);
         $this->assertStringContainsString('aria-controls', $script);
-        $this->assertStringContainsString(
-            'window.localStorage.setItem(STORAGE_KEY',
+        $this->assertMatchesRegularExpression(
+            '/window\.localStorage\.setItem\(\s*STORAGE_KEY\s*,/',
             $script
         );
         $this->assertStringContainsString(
