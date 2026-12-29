@@ -86,6 +86,23 @@
             "@types:check",
             "@php -d memory_limit=512M vendor/bin/pest"
         ],
+        "test:postgres:fixtures": [
+            "Composer\\Config::disableProcessTimeout",
+            "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-postgres-fixtures.ps1"
+        ],
+        "test:postgres": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan config:clear --ansi",
+            "@lint:check",
+            "@types:check",
+            "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-postgres-fixtures.ps1 -Full"
+        ],
+        "ci:check:postgres": [
+            "Composer\\Config::disableProcessTimeout",
+            "npm run check",
+            "npm run types:check",
+            "@test:postgres"
+        ],
         "deploy:optimize": [
             "@php artisan config:cache",
             "@php artisan event:cache",
