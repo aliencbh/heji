@@ -92,8 +92,12 @@ jobs:
           APP_ENV: testing
         run: |
           bash scripts/check-ci-gitignore.sh before-install
+          git check-ignore -q -- cghooks.lock
+          test ! -e cghooks.lock
           composer install --no-interaction --prefer-dist --no-progress
           bash scripts/check-ci-gitignore.sh composer-install
+          test -s "$(git rev-parse --git-path hooks/pre-commit)"
+          git check-ignore -q -- cghooks.lock
           php artisan key:generate --env=testing --no-interaction
           bash scripts/check-ci-gitignore.sh key-generation
           npm ci
