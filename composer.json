@@ -84,7 +84,7 @@
             "@php artisan config:clear --ansi",
             "@lint:check",
             "@types:check",
-            "@php artisan test"
+            "@php -d memory_limit=512M vendor/bin/pest"
         ],
         "deploy:optimize": [
             "@php artisan config:cache",

@@ -83,8 +83,9 @@ jobs:
 
       - name: Run Laravel tests
         env:
+          APP_ENV: testing
           HEJI_AUDIT_TEST_ADMIN_PASSWORD: ci-bootstrap-only
-        run: php artisan test --env=testing
+        run: php -d memory_limit=512M vendor/bin/pest
 
       - name: Run quality checks
         env:
