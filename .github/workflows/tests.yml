@@ -31,12 +31,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.6'
-          extensions: pdo_pgsql
+          extensions: pdo_pgsql, mbstring, exif, pcntl, posix, zip, gd, intl, bcmath
           tools: composer:v2
           coverage: none
 
@@ -72,26 +73,28 @@ jobs:
             -e "s/^DB_PASSWORD=.*/DB_PASSWORD=$test_password/" \
             .env.testing
 
-      - name: Install dependencies and build assets
+      - name: Check committed changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -eu
+          base="$BASE_SHA"
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+            base=$(git hash-object -t tree -w /dev/null)
+          fi
+          git diff --check "$base" HEAD
+
+      - name: Install dependencies
         env:
           APP_ENV: testing
         run: |
           composer install --no-interaction --prefer-dist --no-progress
           php artisan key:generate --env=testing --no-interaction
           npm ci
-          npm run build
 
-      - name: Run Laravel tests
+      - name: Run full quality checks
         env:
           APP_ENV: testing
           HEJI_AUDIT_TEST_ADMIN_PASSWORD: ci-bootstrap-only
-        run: php -d memory_limit=512M vendor/bin/pest
-
-      - name: Run quality checks
-        env:
-          APP_ENV: testing
-        run: |
-          npm run check
-          npm run types:check
-          composer lint:check
-          composer types:check
+          HEJI_CI_TEST_DB_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: composer quality:check:ci

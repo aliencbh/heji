@@ -80,15 +80,18 @@ echo "Isolated database configuration verified.\n";
         }
     }
     if ($Full) {
-        & php -d memory_limit=512M vendor/bin/pest --display-skipped
+        & php -d memory_limit=512M vendor/bin/pest --display-skipped --fail-on-skipped
     } else {
-        & php -d memory_limit=512M vendor/bin/pest '--filter=(DeploySiteDatabaseTest|SecureDatabaseAuditTest)' --display-skipped
+        & php -d memory_limit=512M vendor/bin/pest '--filter=(DeploySiteDatabaseTest|SecureDatabaseAuditTest)' --display-skipped --fail-on-skipped
     }
     if ($LASTEXITCODE -ne 0) { throw "Pest failed ($LASTEXITCODE)." }
 } finally {
     foreach ($key in $keys) { [Environment]::SetEnvironmentVariable($key,$saved[$key],'Process') }
     if ($created) {
         & docker rm -f -v $name | Out-Null
-        if ($LASTEXITCODE -ne 0) { Write-Warning "Cleanup failed. Remove only the disposable container: $name" }
+        if ($LASTEXITCODE -ne 0) { throw "Cleanup failed. Remove only the disposable container: $name" }
+        $remaining = Docker-Checked ps -a --filter "name=^/$name$" --format '{{.Names}}'
+        if ($remaining) { throw "Disposable container still exists: $name" }
+        Write-Host 'Disposable PostgreSQL container cleanup verified.'
     }
 }

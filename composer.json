@@ -105,6 +105,33 @@
             "npm run types:check",
             "@test:postgres"
         ],
+        "quality:check:common": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php scripts/test-platform-requirements.php",
+            "@composer validate --strict",
+            "@composer audit",
+            "npm audit",
+            "npm run check",
+            "npm run types:check",
+            "@php artisan config:clear --ansi",
+            "@lint:check",
+            "@types:check",
+            "npm run build"
+        ],
+        "quality:check": [
+            "Composer\\Config::disableProcessTimeout",
+            "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/quality-check.ps1"
+        ],
+        "quality:check:ci": [
+            "Composer\\Config::disableProcessTimeout",
+            "@composer check-platform-reqs",
+            "@quality:check:common",
+            "@php scripts/verify-ci-test-database.php",
+            "@php -d memory_limit=512M vendor/bin/pest --fail-on-skipped",
+            "git diff --check",
+            "git diff --cached --check",
+            "git diff --check HEAD"
+        ],
         "deploy:optimize": [
             "@php artisan config:cache",
             "@php artisan event:cache",
@@ -133,6 +160,19 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "quality:check:local": [
+            "Composer\\Config::disableProcessTimeout",
+            "@quality:check:common",
+            "@php -r \"exit(is_file('scripts/test-postgres-fixtures.ps1') ? 0 : 1);\"",
+            "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-postgres-fixtures.ps1 -Full",
+            "git diff --check",
+            "git diff --cached --check",
+            "git diff --check HEAD"
+        ],
+        "quality:environment": [
+            "Composer\\Config::disableProcessTimeout",
+            "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/quality-check.ps1 -EnvironmentOnly"
         ]
     },
     "extra": {
