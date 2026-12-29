@@ -19,7 +19,7 @@ final class SiteRedisGuard
     }
 
     /**
-     * Validate the current local, standalone Redis topology before providers load.
+     * Validate the selected standalone Redis topology before providers load.
      * This is a configuration check, not a connection or server authorization test.
      */
     public static function assertSafe(SiteProfile $profile, mixed $redis, string $sqlPassword): void
@@ -27,6 +27,11 @@ final class SiteRedisGuard
         $identity = SiteDatabaseGuard::expectedIdentity($profile);
         $database = self::expectedDatabase($profile);
         $error = 'Site Redis configuration mismatch. Bootstrap stopped.';
+        $expectedHost = match (getenv('HEJI_DOCKER_NETWORK', true)) {
+            false, '0' => '127.0.0.1',
+            '1' => $profile->isDevelopment() ? 'redis-dev' : 'redis',
+            default => throw new RuntimeException('Invalid HEJI_DOCKER_NETWORK. Bootstrap stopped.'),
+        };
 
         if (! is_array($redis)
             || array_diff(array_keys($redis), ['client', 'options', 'default', 'cache']) !== []
@@ -41,14 +46,13 @@ final class SiteRedisGuard
 
         foreach (['default' => $database, 'cache' => $database + 1] as $name => $index) {
             $connection = $redis[$name] ?? null;
-
             if (! is_array($connection)
                 || array_diff(array_keys($connection), [
                     'url', 'host', 'username', 'password', 'port', 'database',
                     'max_retries', 'backoff_algorithm', 'backoff_base', 'backoff_cap',
                 ]) !== []
                 || ! in_array($connection['url'] ?? null, [null, ''], true)
-                || ($connection['host'] ?? null) !== '127.0.0.1'
+                || ($connection['host'] ?? null) !== $expectedHost
                 || ! in_array($connection['port'] ?? null, [6379, '6379'], true)
                 || ($connection['username'] ?? null) !== $identity
                 || ! in_array($connection['database'] ?? null, [$index, (string) $index], true)
