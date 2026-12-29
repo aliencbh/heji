@@ -1,11 +1,13 @@
 <?php
 
 use App\common\Foundation\SiteProfile;
+use App\common\Models\BackendRole;
 use App\common\Models\BackendTestLog;
 use App\common\Models\DatabaseAuditEntry;
 use App\common\Services\CreateSiteAdministrator;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -25,24 +27,66 @@ it('restricts every test-log operation to verified developers on the matching ba
     config(['heji.profile' => $profile->value]);
     $host = 'https://'.$module.'.laravel.backend';
     $url = $host.'/test-logs';
-
     $this->get($url)->assertRedirect($host.'/login');
-    $this->actingAs(User::factory()->create(['is_site_admin' => true]));
-    $this->get($host)->assertOk()->assertDontSee('href="/test-logs"', false);
-    $this->get($url)->assertForbidden();
-    $this->get($url.'/create')->assertForbidden();
-    $this->post($url)->assertForbidden();
-    $this->get($url.'/1')->assertForbidden();
-    $this->get($url.'/1/delete')->assertForbidden();
-    $this->delete($url.'/1')->assertForbidden();
 
     $developer = testLogDeveloper();
+    $manager = User::factory()->create([
+        'id' => User::MANAGER_ID,
+        'manager_confirmed_at' => now(),
+    ]);
+    $role = BackendRole::query()->create([
+        'name' => 'Test log regression members',
+        'pages' => ['home'],
+    ]);
+    $ordinary = User::factory()->create(['backend_role_id' => $role->id]);
+    $legacy = User::factory()->create([
+        'backend_role_id' => $role->id,
+        'is_site_admin' => true,
+    ]);
+    $roleAdmin = User::factory()->create([
+        'backend_role_id' => $role->id,
+        'is_role_admin' => true,
+    ]);
+
+    $entry = BackendTestLog::query()->create([
+        'scope' => 'common',
+        'status' => 'passed',
+        'title' => 'Protected test log',
+    ]);
+    $entryUrl = $url.'/'.$entry->id;
+    $payload = ['scope' => 'common', 'title' => 'Unauthorized test log', 'status' => 'passed'];
+
+    expect(Gate::forUser($manager)->allows($module.'.roles.create'))->toBeTrue()
+        ->and(Gate::forUser($roleAdmin)->allows($module.'.roles.manage'))->toBeTrue();
+
+    foreach ([$ordinary, $legacy, $roleAdmin] as $member) {
+        $this->actingAs($member)->get($host.'/')
+            ->assertOk()
+            ->assertDontSee('href="/test-logs"', false)
+            ->assertDontSee('data-sidebar-group="developer"', false);
+    }
+
+    foreach ([$ordinary, $legacy, $roleAdmin, $manager] as $actor) {
+        expect(Gate::forUser($actor)->allows($module.'.developer'))->toBeFalse();
+        $this->actingAs($actor);
+        $this->get($url)->assertForbidden();
+        $this->get($url.'/create')->assertForbidden();
+        $this->post($url, $payload)->assertForbidden();
+        $this->get($entryUrl)->assertForbidden();
+        $this->get($entryUrl.'/delete')->assertForbidden();
+        $this->delete($entryUrl)->assertForbidden();
+    }
+
+    $this->assertDatabaseCount('backend_test_logs', 1);
+    $this->assertModelExists($entry);
+
     $developer->forceFill(['email_verified_at' => null])->save();
     $this->actingAs($developer)->get($url)->assertRedirect();
     $developer->markEmailAsVerified();
     $page = $this->get($url)->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
         ->assertSee('测试日志')->assertSee('aria-current="page"', false)
         ->assertSee('公共功能')->assertSee($module.'.laravel.backend');
+
     if ($module === 'recipe') {
         $page->assertDontSee('recipe.laravel.frontend');
         $this->get($url.'?scope=frontend')->assertNotFound();
@@ -55,6 +99,18 @@ it('restricts every test-log operation to verified developers on the matching ba
 
     $this->get('https://'.$other.'.laravel.backend/test-logs')->assertNotFound();
     $this->get($url.'/create')->assertOk()->assertSee('name="_token"', false);
+    $this->get($entryUrl)->assertOk()->assertSee('Protected test log');
+    $confirmation = $host.$this->get($entryUrl.'/delete')->assertOk()->viewData('deleteUrl');
+
+    // A genuine signed deletion URL cannot grant developer access to
+    // another identity, including a confirmed manager or role administrator.
+    foreach ([$ordinary, $legacy, $roleAdmin, $manager] as $actor) {
+        $this->actingAs($actor)->delete($confirmation)->assertForbidden();
+    }
+
+    $this->assertDatabaseCount('backend_test_logs', 1);
+    expect($entry->fresh()->title)->toBe('Protected test log')
+        ->and($entry->fresh()->status)->toBe('passed');
 })->with([
     'shop' => [SiteProfile::ShopDev, 'shop', 'stock'],
     'stock' => [SiteProfile::StockDev, 'stock', 'recipe'],
@@ -65,12 +121,10 @@ it('validates and escapes manual entries and makes stored records read-only', fu
     $url = 'https://shop.laravel.backend/test-logs';
     $developer = testLogDeveloper();
     $this->actingAs($developer);
-
     $this->postJson($url, ['scope' => ['common'], 'status' => 'unknown', 'title' => str_repeat('测', 161), 'notes' => ['invalid']])
         ->assertUnprocessable()->assertJsonValidationErrors(['scope', 'status', 'title', 'notes']);
     $this->postJson($url, ['scope' => 'common', 'title' => "title\0with-null", 'status' => 'passed'])
         ->assertUnprocessable()->assertJsonValidationErrors('title');
-
     $this->post($url, [
         'scope' => 'common',
         'status' => 'passed',
@@ -84,7 +138,6 @@ it('validates and escapes manual entries and makes stored records read-only', fu
     expect($entry->summary)->toBeNull()
         ->and($entry->getAttribute('report_hash'))->toBeNull()
         ->and($entry->notes)->toContain('登记备注')->not->toContain('hidden-value');
-
     $this->get($entryUrl)->assertOk()
         ->assertSee('&lt;img src=x&gt;', false)
         ->assertDontSee('<img src=x>', false)
@@ -95,7 +148,6 @@ it('validates and escapes manual entries and makes stored records read-only', fu
     $this->put($entryUrl, ['status' => 'failed'])->assertMethodNotAllowed();
     $this->post($entryUrl, ['_method' => 'PATCH', 'status' => 'failed'])->assertMethodNotAllowed();
     $this->get($url.'/9223372036854775808')->assertNotFound();
-
     expect($entry->fresh()->status)->toBe('passed');
     $audit = DatabaseAuditEntry::query()->where('source_table', 'backend_test_logs')->sole();
     expect($audit->actor_id)->toBe($developer->id)
@@ -112,7 +164,6 @@ it('paginates within the selected scope while preserving other entries', functio
     }
     BackendTestLog::query()->create(['scope' => 'backend', 'status' => 'failed', 'title' => '后台账号用例']);
     BackendTestLog::query()->create(['scope' => 'common', 'status' => 'skipped', 'title' => '公共登录用例']);
-
     $this->get($url.'?scope=frontend')->assertOk()
         ->assertSee('前台用例 26')->assertSee('scope=frontend&amp;page=2', false)
         ->assertDontSee('后台账号用例')->assertDontSee('公共登录用例');
@@ -136,7 +187,6 @@ it('deletes only with a current confirmation for the same developer, entry and p
     $this->delete(str_replace('/test-logs/'.$entry->id.'?', '/test-logs/'.$other->id.'?', $confirmation))->assertForbidden();
     $this->actingAs(User::factory()->create())->delete($confirmation)->assertForbidden();
     $this->actingAs($developer);
-
     config(['heji.profile' => SiteProfile::Shop->value]);
     $this->delete($confirmation)->assertForbidden();
     config(['heji.profile' => SiteProfile::ShopDev->value]);
@@ -147,7 +197,6 @@ it('deletes only with a current confirmation for the same developer, entry and p
     $this->delete($confirmation)->assertNotFound();
     $this->assertModelMissing($entry);
     $this->assertModelExists($other);
-
     $audit = DatabaseAuditEntry::query()->where('source_table', 'backend_test_logs')->where('operation', 'DELETE')->sole();
     expect($audit->actor_id)->toBe($developer->id)->and($audit->before_data)->not->toHaveKey('title');
 });
@@ -175,7 +224,6 @@ it('imports a JUnit summary in the specified site scope and deduplicates repeate
     } finally {
         unlink($file);
     }
-
     expect(BackendTestLog::query()->count())->toBe(2);
     $entry = BackendTestLog::query()->where('scope', 'frontend')->sole();
     expect($entry->status)->toBe('failed')
@@ -193,7 +241,6 @@ it('rejects an unselected site, an unsupported category, and an unavailable impo
     $this->mock(CreateSiteAdministrator::class)->shouldReceive('assertTarget')->times(2)->andReturn(SiteProfile::Recipe);
     $this->artisan('heji:test-logs:import', $args)->expectsOutput('The selected site does not support this scope.')->assertFailed();
     expect(BackendTestLog::query()->count())->toBe(0);
-
     $file = tempnam(sys_get_temp_dir(), 'heji-test-log-');
     $migration = require database_path('common/migrations/2026_12_27_000005_create_backend_test_logs.php');
     $migration->down();
