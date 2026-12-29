@@ -27,12 +27,12 @@ it('protects the audit list, details and deletion on every backend host', functi
     config(['heji.profile' => $profile->value]);
     $url = 'https://'.$module.'.laravel.backend/database-audit';
     $this->get($url)->assertRedirect('https://'.$module.'.laravel.backend/login');
-    $administrator = User::factory()->create(['is_site_admin' => true]);
+    $administrator = User::factory()->create(['id' => User::MANAGER_ID + 1, 'is_site_admin' => true]);
     $this->actingAs($administrator)->get($url)->assertForbidden();
     $this->get($url.'/users/1')->assertForbidden();
     $this->post($url.'/delete/confirm', ['scope' => 'filtered'])->assertForbidden();
     $this->delete($url)->assertForbidden();
-    $this->get('https://'.$module.'.laravel.backend/')->assertOk()->assertDontSee('数据库日志');
+    $this->get('https://'.$module.'.laravel.backend/')->assertForbidden();
 
     $this->actingAs(auditDeveloper())->get($url)->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
         ->assertSee('数据库日志')->assertSee('aria-current="page"', false);
@@ -133,7 +133,7 @@ it('filters and paginates, and only deletes the signed selected entries once', f
     $last = $entries->last();
     $url = $this->auditUrl;
 
-    $this->get($url.$filter)->assertOk()->assertSee('全选本页日志')->assertSee('删除勾选日志')->assertDontSee('全选筛选结果并删除')->assertSee('查看日志 '.$last->id)
+    $this->get($url.$filter)->assertOk()->assertSee('全选本页日志')->assertSee('name="scope" value="selected"', false)->assertSee('>删除</button>', false)->assertDontSee('全选筛选结果并删除')->assertSee('查看日志 '.$last->id)
         ->assertDontSee('value="'.$first->id.'" aria-label="勾选日志', false);
     $this->get($url.$filter.'&page=2')->assertOk()->assertSee('查看日志 '.$first->id);
     $this->from($url.$filter)->post($url.'/delete/confirm', ['scope' => 'selected'])->assertRedirect($url.$filter)
