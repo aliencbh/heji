@@ -127,9 +127,13 @@
         "quality:check:ci": [
             "Composer\\Config::disableProcessTimeout",
             "@composer check-platform-reqs",
+            "bash scripts/check-ci-gitignore.sh platform",
             "@quality:check:common",
+            "bash scripts/check-ci-gitignore.sh common-quality",
             "@php scripts/verify-ci-test-database.php",
+            "bash scripts/check-ci-gitignore.sh database-verification",
             "@php -d memory_limit=512M vendor/bin/pest --fail-on-skipped",
+            "bash scripts/check-ci-gitignore.sh pest",
             "git diff --check",
             "git diff --cached --check",
             "git diff --check HEAD"

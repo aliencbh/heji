@@ -33,6 +33,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Verify initial Gitignore
+        run: bash scripts/check-ci-gitignore.sh checkout
+
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
@@ -88,9 +91,13 @@ jobs:
         env:
           APP_ENV: testing
         run: |
+          bash scripts/check-ci-gitignore.sh before-install
           composer install --no-interaction --prefer-dist --no-progress
+          bash scripts/check-ci-gitignore.sh composer-install
           php artisan key:generate --env=testing --no-interaction
+          bash scripts/check-ci-gitignore.sh key-generation
           npm ci
+          bash scripts/check-ci-gitignore.sh npm-install
 
       - name: Verify clean Wayfinder inputs
         run: |
@@ -101,6 +108,9 @@ jobs:
               exit 1
             fi
           done
+
+      - name: Test Gitignore checkpoint
+        run: bash scripts/test-ci-gitignore.sh
 
       - name: Run full quality checks
         env:
@@ -115,3 +125,10 @@ jobs:
           test -s resources/js/routes/index.ts
           test -s resources/js/actions/App/Http/Controllers/Settings/ProfileController.ts
           test -s resources/js/wayfinder/index.ts
+
+      - name: Report Gitignore changes
+        if: always()
+        run: |
+          git status --short -- .gitignore
+          git diff HEAD -- .gitignore
+          git diff --check HEAD -- .gitignore
