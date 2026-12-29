@@ -57,29 +57,33 @@ it('deploys fresh migrations and repairs runtime access on a subsequent deployme
         'database.connections.pgsql.username' => 'heji_stock_dev',
     ]);
 
-    // An unrelated role with the expected writer name must roll back the fresh migrations too.
-    $fixture->statement('CREATE ROLE heji_stock_dev_audit_writer NOLOGIN NOINHERIT');
-    try {
-        $this->artisan('heji:setup')
-            ->expectsQuestion('PostgreSQL administrator password', $adminPassword)
-            ->expectsOutput('The audit writer role is already in use or has unsafe privileges.')
-            ->assertFailed();
-        expect($fixture->getSchemaBuilder()->hasTable('backend_categories'))->toBeFalse()
-            ->and($fixture->getSchemaBuilder()->hasTable('migrations'))->toBeFalse();
-    } finally {
-        $fixture->statement('DROP ROLE heji_stock_dev_audit_writer');
-    }
-
     $previousSecret = getenv('HEJI_DATABASE_DEPLOY_PASSWORD', true);
+    $previousAdministrator = getenv('HEJI_DATABASE_DEPLOY_ADMINISTRATOR', true);
     putenv('HEJI_DATABASE_DEPLOY_PASSWORD='.$adminPassword);
+    putenv('HEJI_DATABASE_DEPLOY_ADMINISTRATOR=postgres');
     try {
-        $this->artisan('heji:setup')
+        // An unrelated role with the expected writer name must roll back the fresh migrations too.
+        $fixture->statement('CREATE ROLE heji_stock_dev_audit_writer NOLOGIN NOINHERIT');
+        try {
+            $this->artisan('heji:setup', ['--no-interaction' => true])
+                ->expectsOutput('The audit writer role is already in use or has unsafe privileges.')
+                ->assertFailed();
+            expect($fixture->getSchemaBuilder()->hasTable('backend_categories'))->toBeFalse()
+                ->and($fixture->getSchemaBuilder()->hasTable('migrations'))->toBeFalse();
+        } finally {
+            $fixture->statement('DROP ROLE heji_stock_dev_audit_writer');
+        }
+
+        $this->artisan('heji:setup', ['--no-interaction' => true])
             ->expectsOutput('Database migrations and permissions applied for heji_stock_dev.')
             ->assertSuccessful();
     } finally {
         putenv($previousSecret === false
             ? 'HEJI_DATABASE_DEPLOY_PASSWORD'
             : 'HEJI_DATABASE_DEPLOY_PASSWORD='.$previousSecret);
+        putenv($previousAdministrator === false
+            ? 'HEJI_DATABASE_DEPLOY_ADMINISTRATOR'
+            : 'HEJI_DATABASE_DEPLOY_ADMINISTRATOR='.$previousAdministrator);
     }
 
     // Simulate an existing installation whose application owns a table and lacks a role grant.
