@@ -41,9 +41,9 @@ function hejiPlatformReportPasses(string $json, int $exitCode, bool $windows): b
         && $exitCode === ($missing ? 2 : 0);
 }
 
-if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+if (($argv[1] ?? '') === '--check') {
     $json = stream_get_contents(STDIN);
-    $code = $argv[1] ?? '';
+    $code = $argv[2] ?? '';
     if ($json === false || ! ctype_digit($code)
         || ! hejiPlatformReportPasses($json, (int) $code, PHP_OS_FAMILY === 'Windows')) {
         fwrite(STDERR, "Platform requirements failed.\n");
