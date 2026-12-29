@@ -12,10 +12,11 @@ beforeEach(function () {
     config(['heji.profile' => SiteProfile::StockDev->value]);
 });
 
-it('lets verified stock administrators sign in and return to the backend home', function (SiteProfile $profile) {
+it('lets verified stock developers and confirmed managers sign in and return to the backend home', function (SiteProfile $profile, bool $manager) {
     config(['heji.profile' => $profile->value]);
-    $user = User::factory()->create();
-    $user->forceFill(['is_site_admin' => true])->save();
+    $user = User::factory()->create($manager
+        ? ['id' => User::MANAGER_ID, 'manager_confirmed_at' => now()]
+        : ['id' => User::DEVELOPER_ID]);
 
     $this->get('https://stock.laravel.backend/')
         ->assertRedirect('https://stock.laravel.backend/login')
@@ -34,15 +35,23 @@ it('lets verified stock administrators sign in and return to the backend home', 
         ->assertSee($user->username)
         ->assertSee('name="_token"', false);
 })->with([
-    'production' => [SiteProfile::Stock],
-    'development' => [SiteProfile::StockDev],
+    'production developer' => [SiteProfile::Stock, false],
+    'development developer' => [SiteProfile::StockDev, false],
+    'production manager' => [SiteProfile::Stock, true],
+    'development manager' => [SiteProfile::StockDev, true],
 ]);
 
-it('forbids ordinary users from the stock backend', function () {
-    $this->actingAs(User::factory()->create())
+it('forbids ordinary users from the stock backend even with a retired administrator flag', function (bool $legacy) {
+    $user = User::factory()->create(['id' => User::MANAGER_ID + 1]);
+    $user->forceFill(['is_site_admin' => $legacy])->save();
+
+    $this->actingAs($user)
         ->get('https://stock.laravel.backend/')
         ->assertForbidden();
-});
+})->with([
+    'ordinary' => [false],
+    'retired administrator flag' => [true],
+]);
 
 it('returns not found on the backend host outside stock profiles', function (?string $profile) {
     config(['heji.profile' => $profile]);
@@ -56,3 +65,11 @@ it('returns not found on the backend host outside stock profiles', function (?st
     'recipe production' => [SiteProfile::Recipe->value],
     'recipe development' => [SiteProfile::RecipeDev->value],
 ]);
+
+it('requires email verification before a developer can enter the stock backend', function () {
+    $user = User::factory()->unverified()->create(['id' => User::DEVELOPER_ID]);
+
+    $this->actingAs($user)
+        ->get('https://stock.laravel.backend/')
+        ->assertRedirect('https://stock.laravel.backend/email/verify');
+});

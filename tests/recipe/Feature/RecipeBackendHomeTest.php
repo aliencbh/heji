@@ -12,10 +12,11 @@ beforeEach(function () {
     config(['heji.profile' => SiteProfile::RecipeDev->value]);
 });
 
-it('lets verified recipe administrators sign in and return to the backend home', function (SiteProfile $profile) {
+it('lets verified recipe developers and confirmed managers sign in and return to the backend home', function (SiteProfile $profile, bool $manager) {
     config(['heji.profile' => $profile->value]);
-    $user = User::factory()->create();
-    $user->forceFill(['is_site_admin' => true])->save();
+    $user = User::factory()->create($manager
+        ? ['id' => User::MANAGER_ID, 'manager_confirmed_at' => now()]
+        : ['id' => User::DEVELOPER_ID]);
 
     $this->get('https://recipe.laravel.backend/')
         ->assertRedirect('https://recipe.laravel.backend/login')
@@ -34,15 +35,23 @@ it('lets verified recipe administrators sign in and return to the backend home',
         ->assertSee($user->username)
         ->assertSee('name="_token"', false);
 })->with([
-    'production' => [SiteProfile::Recipe],
-    'development' => [SiteProfile::RecipeDev],
+    'production developer' => [SiteProfile::Recipe, false],
+    'development developer' => [SiteProfile::RecipeDev, false],
+    'production manager' => [SiteProfile::Recipe, true],
+    'development manager' => [SiteProfile::RecipeDev, true],
 ]);
 
-it('forbids ordinary users from the recipe backend', function () {
-    $this->actingAs(User::factory()->create())
+it('forbids ordinary users from the recipe backend even with a retired administrator flag', function (bool $legacy) {
+    $user = User::factory()->create(['id' => User::MANAGER_ID + 1]);
+    $user->forceFill(['is_site_admin' => $legacy])->save();
+
+    $this->actingAs($user)
         ->get('https://recipe.laravel.backend/')
         ->assertForbidden();
-});
+})->with([
+    'ordinary' => [false],
+    'retired administrator flag' => [true],
+]);
 
 it('returns not found on the backend host outside recipe profiles', function (?string $profile) {
     config(['heji.profile' => $profile]);
@@ -56,3 +65,11 @@ it('returns not found on the backend host outside recipe profiles', function (?s
     'stock production' => [SiteProfile::Stock->value],
     'stock development' => [SiteProfile::StockDev->value],
 ]);
+
+it('requires email verification before a developer can enter the recipe backend', function () {
+    $user = User::factory()->unverified()->create(['id' => User::DEVELOPER_ID]);
+
+    $this->actingAs($user)
+        ->get('https://recipe.laravel.backend/')
+        ->assertRedirect('https://recipe.laravel.backend/email/verify');
+});

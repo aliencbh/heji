@@ -12,10 +12,11 @@ beforeEach(function () {
     config(['heji.profile' => SiteProfile::ShopDev->value]);
 });
 
-it('lets verified shop administrators sign in and return to the backend home', function (SiteProfile $profile) {
+it('lets verified shop developers and confirmed managers sign in and return to the backend home', function (SiteProfile $profile, bool $manager) {
     config(['heji.profile' => $profile->value]);
-    $user = User::factory()->create();
-    $user->forceFill(['is_site_admin' => true])->save();
+    $user = User::factory()->create($manager
+        ? ['id' => User::MANAGER_ID, 'manager_confirmed_at' => now()]
+        : ['id' => User::DEVELOPER_ID]);
 
     $this->get('https://shop.laravel.backend/')
         ->assertRedirect('https://shop.laravel.backend/login')
@@ -38,19 +39,26 @@ it('lets verified shop administrators sign in and return to the backend home', f
     $this->post('https://shop.laravel.backend/logout')->assertRedirect('https://shop.laravel.backend');
     $this->assertGuest();
 })->with([
-    'production' => [SiteProfile::Shop],
-    'development' => [SiteProfile::ShopDev],
+    'production developer' => [SiteProfile::Shop, false],
+    'development developer' => [SiteProfile::ShopDev, false],
+    'production manager' => [SiteProfile::Shop, true],
+    'development manager' => [SiteProfile::ShopDev, true],
 ]);
 
-it('forbids ordinary users from the shop backend', function () {
-    $this->actingAs(User::factory()->create())
+it('forbids ordinary users from the shop backend even with a retired administrator flag', function (bool $legacy) {
+    $user = User::factory()->create(['id' => User::MANAGER_ID + 1]);
+    $user->forceFill(['is_site_admin' => $legacy])->save();
+
+    $this->actingAs($user)
         ->get('https://shop.laravel.backend/')
         ->assertForbidden();
-});
+})->with([
+    'ordinary' => [false],
+    'retired administrator flag' => [true],
+]);
 
-it('requires email verification before a site administrator can enter the shop backend', function () {
-    $user = User::factory()->unverified()->create();
-    $user->forceFill(['is_site_admin' => true])->save();
+it('requires email verification before a developer can enter the shop backend', function () {
+    $user = User::factory()->unverified()->create(['id' => User::DEVELOPER_ID]);
 
     $this->actingAs($user)
         ->get('https://shop.laravel.backend/')
@@ -71,8 +79,7 @@ it('returns not found on the backend host outside the shop profiles', function (
 ]);
 
 it('keeps the shop frontend host separate from the backend home', function () {
-    $user = User::factory()->create();
-    $user->forceFill(['is_site_admin' => true])->save();
+    $user = User::factory()->create(['id' => User::DEVELOPER_ID]);
 
     $this->actingAs($user)
         ->get('https://shop.laravel.frontend/')
