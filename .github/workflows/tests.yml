@@ -92,9 +92,26 @@ jobs:
           php artisan key:generate --env=testing --no-interaction
           npm ci
 
+      - name: Verify clean Wayfinder inputs
+        run: |
+          set -eu
+          for path in resources/js/actions resources/js/routes resources/js/wayfinder; do
+            if [ -e "$path" ] || [ -L "$path" ]; then
+              echo "Unexpected generated Wayfinder files before quality checks: $path"
+              exit 1
+            fi
+          done
+
       - name: Run full quality checks
         env:
           APP_ENV: testing
           HEJI_AUDIT_TEST_ADMIN_PASSWORD: ci-bootstrap-only
           HEJI_CI_TEST_DB_PORT: ${{ job.services.postgres.ports['5432'] }}
         run: composer quality:check:ci
+
+      - name: Verify generated Wayfinder outputs
+        run: |
+          set -eu
+          test -s resources/js/routes/index.ts
+          test -s resources/js/actions/App/Http/Controllers/Settings/ProfileController.ts
+          test -s resources/js/wayfinder/index.ts
