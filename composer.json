@@ -88,6 +88,7 @@
         ],
         "test:postgres:fixtures": [
             "Composer\\Config::disableProcessTimeout",
+            "@php -r \"exit(is_file('scripts/test-postgres-fixtures.ps1') ? 0 : 1);\"",
             "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-postgres-fixtures.ps1"
         ],
         "test:postgres": [
@@ -95,6 +96,7 @@
             "@php artisan config:clear --ansi",
             "@lint:check",
             "@types:check",
+            "@php -r \"exit(is_file('scripts/test-postgres-fixtures.ps1') ? 0 : 1);\"",
             "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-postgres-fixtures.ps1 -Full"
         ],
         "ci:check:postgres": [
